@@ -49,7 +49,7 @@ The image, pinned by digest.
 {{- end }}
 
 {{- define "cluebert.host" -}}
-{{- required "host is required, e.g. --set host=clueberth.stochastica.xyz" .Values.host -}}
+{{- required "host is required, e.g. --set host=cluebert.stochastica.xyz" .Values.host -}}
 {{- end }}
 
 {{- define "cluebert.migrateSecretName" -}}

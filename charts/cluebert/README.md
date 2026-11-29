@@ -39,7 +39,7 @@ upgrade between game sessions. Boards are in Postgres and are kept.
    `docker-registry` Secret named `ghcr-package-read` in the release's
    namespace (`imagePullSecrets` in `values.yaml`), as the sibling apps
    use.
-4. **DNS** for `clueberth.stochastica.xyz` (the `host` value), pointing at
+4. **DNS** for `cluebert.stochastica.xyz` (the `host` value), pointing at
    the cluster's Traefik. The certificate is issued by `letsencrypt-dns`,
    which must be able to answer DNS challenges for `stochastica.xyz`.
 
@@ -102,7 +102,7 @@ The database is not touched.
 
 | Value | Description | Default |
 | --- | --- | --- |
-| `host` | Public host name: ingress rule, certificate and `PHX_HOST` | `clueberth.stochastica.xyz` |
+| `host` | Public host name: ingress rule, certificate and `PHX_HOST` | `cluebert.stochastica.xyz` |
 | `image.repository` | Image repository | `ghcr.io/ciroque/cluebert` |
 | `image.digest` | Image digest (`sha256:...`). **Required** | `""` |
 | `image.pullPolicy` | Image pull policy | `IfNotPresent` |
