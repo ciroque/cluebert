@@ -18,21 +18,21 @@ upgrade between game sessions. Boards are in Postgres and are kept.
    [`sql/create_roles.sql`](sql/create_roles.sql). It creates the database
    and two roles, so nothing connects as `postgres`:
 
-   - `clueberth_rw`, which the app uses: it owns the database and its
+   - `cluebert_rw`, which the app uses: it owns the database and its
      `public` schema, so the migrate Job can create tables.
-   - `clueberth_r`, read-only, for people and tools. The app never uses it.
+   - `cluebert_r`, read-only, for people and tools. The app never uses it.
 
    The passwords come from the environment, never the command line:
 
    ```bash
-   export CLUEBERTH_RW_PASSWORD=...   # also passed to helm below
-   export CLUEBERTH_R_PASSWORD=...
+   export CLUEBERT_RW_PASSWORD=...   # also passed to helm below
+   export CLUEBERT_R_PASSWORD=...
    psql -h "$DB_HOST" -U postgres -d postgres -X -f charts/cluebert/sql/create_roles.sql
    ```
 
    It is safe to re-run, and each run resets both passwords from the
    environment, which is how to rotate one (then `helm upgrade`). Set
-   `CLUEBERTH_DB_NAME` if you use another `app.database.name`. It needs
+   `CLUEBERT_DB_NAME` if you use another `app.database.name`. It needs
    psql 15 or later.
 
 3. **A pull secret**, if the ghcr package is private: a
@@ -55,8 +55,8 @@ helm upgrade --install cluebert ./charts/cluebert \
   --set image.digest="$DIGEST" \
   --set app.secretKeyBase="$CLUEBERT_SECRET_KEY_BASE" \
   --set app.database.hostname="$DB_HOST" \
-  --set app.database.username=clueberth_rw \
-  --set app.database.password="$CLUEBERTH_RW_PASSWORD" \
+  --set app.database.username=cluebert_rw \
+  --set app.database.password="$CLUEBERT_RW_PASSWORD" \
   --timeout 12m \
   -n cluebert \
   --create-namespace
@@ -118,7 +118,7 @@ The database is not touched.
 | `app.database.hostname` | Postgres host. **Required** | `""` |
 | `app.database.port` | Postgres port | `5432` |
 | `app.database.name` | Database name | `cluebert` |
-| `app.database.username` | Database user, `clueberth_rw` from `sql/create_roles.sql`. **Required** | `""` |
+| `app.database.username` | Database user, `cluebert_rw` from `sql/create_roles.sql`. **Required** | `""` |
 | `app.database.password` | Database password. **Required** | `""` |
 | `app.poolSize` | Database connection pool size | `10` |
 | `migrate.enabled` | Run the migrate Job on install and upgrade | `true` |
