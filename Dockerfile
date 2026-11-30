@@ -6,7 +6,11 @@
 
 ARG ELIXIR_VERSION=1.19.5
 ARG OTP_VERSION=28.5.0.5
-ARG ALPINE_VERSION=3.24.1
+# Not 3.24: its musl 1.2.6 makes OTP 27 and 28 abort at startup ("Failed to
+# set alternate signal stack") on CPUs with AVX-512 or AMX, which some
+# GitHub runners and cluster nodes have. Fixed in OTP 29.1 (erlang/otp#11376);
+# move to Alpine 3.24 only together with an OTP that has the fix.
+ARG ALPINE_VERSION=3.23.5
 
 FROM hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-alpine-${ALPINE_VERSION} AS build
 
