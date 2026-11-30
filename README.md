@@ -7,6 +7,14 @@ To start your Phoenix server:
 
 Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
 
+## Continuous integration
+
+The *CI* workflow runs on every pull request and every push to main. It
+runs the same checks as `mix precommit` against Postgres, checks for
+retired Hex packages, lints and renders the Helm chart, and builds the
+release image without pushing it. It reads the Elixir and OTP versions from
+the `Dockerfile`, so changing them there changes them for CI too.
+
 ## Deploying
 
 Cluebert runs as a single pod in Kubernetes, from the Helm chart in
