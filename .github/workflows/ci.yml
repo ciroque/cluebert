@@ -1,0 +1,137 @@
+# Checks every pull request and every push to main:
+#
+# - test:  the same checks as `mix precommit` (warnings, unused deps,
+#          formatting, tests), against Postgres, plus `mix hex.audit`.
+# - chart: lints and renders the Helm chart.
+# - image: builds the release image without pushing it, so a broken
+#          Dockerfile or asset build shows up before merging.
+#
+# Elixir and OTP versions are read from the Dockerfile's ARGs, so CI tests
+# with what production runs.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    env:
+      MIX_ENV: test
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          # Matches config/test.exs.
+          POSTGRES_PASSWORD: mysecretpassword
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read Elixir and OTP versions from the Dockerfile
+        id: versions
+        run: |
+          elixir=$(sed -n 's/^ARG ELIXIR_VERSION=//p' Dockerfile)
+          otp=$(sed -n 's/^ARG OTP_VERSION=//p' Dockerfile)
+          test -n "$elixir" && test -n "$otp"
+          echo "elixir=$elixir" >> "$GITHUB_OUTPUT"
+          echo "otp=$otp" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Elixir ${{ steps.versions.outputs.elixir }}, OTP ${{ steps.versions.outputs.otp }}
+        uses: erlef/setup-beam@v1
+        with:
+          elixir-version: ${{ steps.versions.outputs.elixir }}
+          otp-version: ${{ steps.versions.outputs.otp }}
+
+      - name: Cache deps and build
+        uses: actions/cache@v4
+        with:
+          path: |
+            deps
+            _build
+          key: mix-${{ runner.os }}-${{ steps.versions.outputs.otp }}-${{ steps.versions.outputs.elixir }}-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            mix-${{ runner.os }}-${{ steps.versions.outputs.otp }}-${{ steps.versions.outputs.elixir }}-
+
+      - name: Get dependencies
+        run: mix deps.get
+
+      - name: Check for unused dependencies
+        run: mix deps.unlock --check-unused
+
+      - name: Check for retired packages
+        run: mix hex.audit
+
+      - name: Compile without warnings
+        run: mix compile --warnings-as-errors
+
+      - name: Check formatting
+        run: mix format --check-formatted
+
+      - name: Test
+        run: mix test --warnings-as-errors
+
+  chart:
+    name: Helm chart
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      # The required values are placeholders: this checks the templates,
+      # not a real deployment.
+      - name: Lint and render
+        run: |
+          set -- \
+            --set image.digest=sha256:0000000000000000000000000000000000000000000000000000000000000000 \
+            --set app.secretKeyBase=ci-placeholder \
+            --set app.database.hostname=db \
+            --set app.database.username=cluebert_rw \
+            --set app.database.password=ci-placeholder
+          helm lint --strict charts/cluebert "$@"
+          helm template cluebert charts/cluebert "$@" > /dev/null
+          helm template cluebert charts/cluebert "$@" --set ingress.enabled=false --set migrate.enabled=false > /dev/null
+
+  image:
+    name: Build image
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
