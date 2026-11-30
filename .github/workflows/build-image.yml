@@ -1,8 +1,13 @@
 # Builds the release image and pushes it to GitHub Container Registry.
 #
 # A merged PR into main, or a manual run, builds an image tagged `latest`,
-# the run number and the commit SHA. The digest is written to the run's
-# summary: deploy by digest (see charts/cluebert/README.md).
+# the run number and the commit SHA. The Release workflow calls this one for
+# a version tag such as v1.2.3: that image is tagged `1.2.3`, `1.2` and the
+# commit SHA, not `latest` (ADR 12). A prerelease such as v1.2.3-rc.1 is
+# tagged only `1.2.3-rc.1` and the SHA.
+#
+# The digest is written to the run's summary and is this workflow's output:
+# deploy by digest (see charts/cluebert/README.md).
 #
 # Runtime secrets (SECRET_KEY_BASE, database credentials) are never passed
 # to the build. They belong to the Helm release, not the image.
@@ -16,6 +21,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      digest:
+        description: The pushed image's digest (sha256:...)
+        value: ${{ jobs.build_image.outputs.digest }}
 
 env:
   REGISTRY: ghcr.io
@@ -25,15 +35,20 @@ jobs:
   build_image:
     name: Build and push image
     runs-on: ubuntu-latest
-    # Merged PRs and manual runs; not PRs closed without merging.
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    # Merged PRs, manual runs and releases; not PRs closed without merging.
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     permissions:
       contents: read
       packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
 
       - name: Log into ${{ env.REGISTRY }}
         uses: docker/login-action@v4
@@ -47,10 +62,15 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          # `latest` follows main; a release never moves it.
+          flavor: |
+            latest=false
           tags: |
-            type=raw,value=latest
-            type=raw,value=${{ github.run_number }}
+            type=raw,value=latest,enable=${{ github.ref_type != 'tag' }}
+            type=raw,value=${{ github.run_number }},enable=${{ github.ref_type != 'tag' }}
             type=raw,value=${{ github.sha }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
 
       - name: Build and push
         id: build
@@ -61,16 +81,21 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Summary
         env:
           IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           {
             echo "## Image"
             echo
             echo "\`${IMAGE}@${DIGEST}\`"
+            echo
+            echo "Tags: ${TAGS//$'\n'/, }"
             echo
             echo "Deploy with \`--set image.digest=${DIGEST}\` (see charts/cluebert/README.md)."
           } >> "$GITHUB_STEP_SUMMARY"
