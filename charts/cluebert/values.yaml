@@ -11,8 +11,12 @@ image:
   # Required. The image digest (sha256:...) from the Build image workflow.
   digest: ""
 
-imagePullSecrets:
-  - name: ghcr-package-read
+# The ghcr package is public, so no pull secret is needed. A secret that
+# doesn't cover this package makes ghcr refuse the pull (403), so leave this
+# empty unless the package is made private, e.g.
+#   imagePullSecrets:
+#     - name: ghcr-package-read
+imagePullSecrets: []
 
 nameOverride: ""
 fullnameOverride: ""

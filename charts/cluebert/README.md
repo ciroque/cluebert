@@ -35,10 +35,11 @@ upgrade between game sessions. Boards are in Postgres and are kept.
    `CLUEBERT_DB_NAME` if you use another `app.database.name`. It needs
    psql 15 or later.
 
-3. **A pull secret**, if the ghcr package is private: a
-   `docker-registry` Secret named `ghcr-package-read` in the release's
-   namespace (`imagePullSecrets` in `values.yaml`), as the sibling apps
-   use.
+3. **No pull secret.** The ghcr package is public, so `imagePullSecrets`
+   is empty. If it is ever made private, create a `docker-registry` Secret
+   whose token can read `ghcr.io/ciroque/cluebert` and set
+   `imagePullSecrets`. A token that can't read this package makes the pull
+   fail with 403, even though the image is public.
 4. **DNS** for `cluebert.stochastica.xyz` (the `host` value), pointing at
    the cluster's Traefik. The certificate is issued by `letsencrypt-dns`,
    which must be able to answer DNS challenges for `stochastica.xyz`.
@@ -106,7 +107,7 @@ The database is not touched.
 | `image.repository` | Image repository | `ghcr.io/ciroque/cluebert` |
 | `image.digest` | Image digest (`sha256:...`). **Required** | `""` |
 | `image.pullPolicy` | Image pull policy | `IfNotPresent` |
-| `imagePullSecrets` | Pull secrets for a private package | `[{name: ghcr-package-read}]` |
+| `imagePullSecrets` | Pull secrets, only if the package is made private | `[]` |
 | `ingress.enabled` | Create the Ingress (and Certificate) | `true` |
 | `ingress.className` | Ingress class | `traefik` |
 | `ingress.annotations` | Ingress annotations | Traefik `web,websecure` entrypoints |
