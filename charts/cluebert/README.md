@@ -11,9 +11,10 @@ upgrade between game sessions. Boards are in Postgres and are kept.
 
 ## Before the first install
 
-1. **An image.** The *Build image* workflow pushes
-   `ghcr.io/ciroque/cluebert` when a PR is merged into main, or when run
-   by hand. Its run summary shows the digest to deploy.
+1. **An image.** Each GitHub Release (ADR 12) has its image digest and
+   this chart packaged with that digest set. The *Build image* workflow
+   also pushes `ghcr.io/ciroque/cluebert` when a PR is merged into main,
+   or when run by hand; its run summary shows the digest.
 2. **A database and its roles.** As `postgres`, run
    [`sql/create_roles.sql`](sql/create_roles.sql). It creates the database
    and two roles, so nothing connects as `postgres`:
@@ -44,13 +45,34 @@ upgrade between game sessions. Boards are in Postgres and are kept.
    the cluster's Traefik. The certificate is issued by `letsencrypt-dns`,
    which must be able to answer DNS challenges for `stochastica.xyz`.
 
-## Install or upgrade
+## Install or upgrade a release
+
+A release's `cluebert-X.Y.Z.tgz` already has its image digest, so
+`image.digest` isn't needed. Its notes show the same command:
+
+```bash
+gh release download v1.2.3 -R ciroque/cluebert -p 'cluebert-*.tgz'
+
+helm upgrade --install cluebert ./cluebert-1.2.3.tgz \
+  --set app.secretKeyBase="$CLUEBERT_SECRET_KEY_BASE" \
+  --set app.database.hostname="$DB_HOST" \
+  --set app.database.username=cluebert_rw \
+  --set app.database.password="$CLUEBERT_RW_PASSWORD" \
+  --timeout 12m \
+  -n cluebert \
+  --create-namespace
+```
+
+To roll back, deploy an earlier release's package the same way.
+Migrations are not undone.
+
+## Install or upgrade from a checkout
 
 ```bash
 source ~/.config/devenvs/prod-cluster-db.env
 source ~/.config/devenvs/secret-key-bases.env
 
-export DIGEST=<digest from the Build image run>
+export DIGEST=<digest from a release, or a Build image run>
 
 helm upgrade --install cluebert ./charts/cluebert \
   --set image.digest="$DIGEST" \

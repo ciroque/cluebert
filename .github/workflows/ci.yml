@@ -5,6 +5,10 @@
 # - chart: lints and renders the Helm chart.
 # - image: builds the release image without pushing it, so a broken
 #          Dockerfile or asset build shows up before merging.
+# - versions: mix.exs `version`, and Chart.yaml `version` and `appVersion`,
+#          must be the same (ADR 12).
+#
+# The Release workflow calls this one before publishing anything.
 #
 # Elixir and OTP versions are read from the Dockerfile's ARGs, so CI tests
 # with what production runs.
@@ -17,6 +21,7 @@ on:
     branches:
       - main
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -26,6 +31,26 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  versions:
+    name: Versions agree
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Compare mix.exs and Chart.yaml
+        run: |
+          mix_version=$(sed -n 's/^ *version: "\(.*\)",$/\1/p' mix.exs)
+          chart_version=$(sed -n 's/^version: *//p' charts/cluebert/Chart.yaml)
+          app_version=$(sed -n 's/^appVersion: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' charts/cluebert/Chart.yaml)
+          echo "mix.exs version:        $mix_version"
+          echo "Chart.yaml version:     $chart_version"
+          echo "Chart.yaml appVersion:  $app_version"
+          if [ -z "$mix_version" ] || [ "$mix_version" != "$chart_version" ] || [ "$mix_version" != "$app_version" ]; then
+            echo "::error::mix.exs version, Chart.yaml version and appVersion must be the same (ADR 12)."
+            exit 1
+          fi
+
   test:
     name: Test
     runs-on: ubuntu-24.04

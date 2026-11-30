@@ -1,0 +1,158 @@
+# Publishes a release when a version tag is pushed (ADR 12):
+#
+#   git tag -a v1.2.3 -m "Cluebert 1.2.3" && git push origin v1.2.3
+#
+# 1. version: the tag must be on main, and must match mix.exs `version`
+#    and Chart.yaml `version` and `appVersion`.
+# 2. ci: the CI workflow, in full.
+# 3. image: the Build image workflow pushes the image tagged `1.2.3`,
+#    `1.2` and the commit SHA (only `1.2.3-rc.1` and the SHA for a
+#    prerelease).
+# 4. release: a GitHub Release with generated notes, the image digest and
+#    the Helm chart packaged with that digest, so
+#    `helm upgrade cluebert cluebert-1.2.3.tgz ...` deploys exactly this
+#    image.
+#
+# Nothing is published unless the version checks and CI pass. A tag with a
+# suffix (v1.2.3-rc.1) makes a prerelease.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Check version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      prerelease: ${{ steps.check.outputs.prerelease }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag against main, mix.exs and Chart.yaml
+        id: check
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=${TAG#v}
+          if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::$TAG is not a version tag such as v1.2.3 or v1.2.3-rc.1."
+            exit 1
+          fi
+
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$TAG is not on main. Tag a commit that has been merged into main."
+            exit 1
+          fi
+
+          mix_version=$(sed -n 's/^ *version: "\(.*\)",$/\1/p' mix.exs)
+          chart_version=$(sed -n 's/^version: *//p' charts/cluebert/Chart.yaml)
+          app_version=$(sed -n 's/^appVersion: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' charts/cluebert/Chart.yaml)
+          for pair in "mix.exs version:$mix_version" "Chart.yaml version:$chart_version" "Chart.yaml appVersion:$app_version"; do
+            if [ "${pair##*:}" != "$version" ]; then
+              echo "::error::$TAG needs ${pair%%:*} $version, but it is ${pair##*:}. Bump the version in a PR, merge it, then tag."
+              exit 1
+            fi
+          done
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ $version == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ci:
+    name: CI
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    name: Image
+    needs: [version, ci]
+    uses: ./.github/workflows/build-image.yml
+    permissions:
+      contents: read
+      packages: write
+
+  release:
+    name: Publish release
+    needs: [version, image]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.version.outputs.version }}
+      PRERELEASE: ${{ needs.version.outputs.prerelease }}
+      DIGEST: ${{ needs.image.outputs.digest }}
+      IMAGE: ghcr.io/${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v5
+
+      - name: Package the chart with this release's image digest
+        run: |
+          test -n "$DIGEST"
+          sed -i "s|^  digest: \"\"$|  digest: \"$DIGEST\"|" charts/cluebert/values.yaml
+          grep -q "^  digest: \"$DIGEST\"$" charts/cluebert/values.yaml
+          mkdir -p dist
+          helm package charts/cluebert --destination dist
+          test -f "dist/cluebert-$VERSION.tgz"
+
+      - name: Write the release notes
+        run: |
+          cat > notes.md <<EOF
+          ## Image
+
+          \`$IMAGE@$DIGEST\`
+
+          Tagged \`$VERSION\` and \`$GITHUB_SHA\`.
+
+          ## Deploy
+
+          \`cluebert-$VERSION.tgz\` below is the Helm chart with this image's
+          digest already set, so no \`image.digest\` is needed:
+
+          \`\`\`bash
+          gh release download $TAG -R $GITHUB_REPOSITORY -p 'cluebert-*.tgz'
+          helm upgrade cluebert ./cluebert-$VERSION.tgz \\
+            --set app.secretKeyBase="\$CLUEBERT_SECRET_KEY_BASE" \\
+            --set app.database.hostname="\$DB_HOST" \\
+            --set app.database.username=cluebert_rw \\
+            --set app.database.password="\$CLUEBERT_RW_PASSWORD" \\
+            --timeout 12m -n cluebert
+          \`\`\`
+
+          Or, from a checkout of this tag: \`--set image.digest=$DIGEST\`.
+
+          EOF
+          cat notes.md
+
+      - name: Create the GitHub Release
+        run: |
+          gh release create "$TAG" "dist/cluebert-$VERSION.tgz" \
+            --verify-tag \
+            --title "Cluebert $VERSION" \
+            --notes "$(cat notes.md)" \
+            --generate-notes \
+            --prerelease="$PRERELEASE"
