@@ -20,6 +20,7 @@ defmodule CluebertWeb.Router do
     live "/boards/:id", BoardEditorLive
     live "/games/:id/host", HostLive
     live "/games/:id", BoardLive
+    live "/manual", ManualLive
   end
 
   # Probes (see CluebertWeb.HealthController); no session or CSRF needed.

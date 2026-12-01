@@ -27,6 +27,18 @@ defmodule CluebertWeb.SetupLiveTest do
     end)
   end
 
+  describe "the manual panel" do
+    test "is on the page, closed until the Manual button opens it at Start a game", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/")
+
+      assert has_element?(view, "#open-manual[aria-controls=manual-panel][aria-expanded=false]")
+      assert has_element?(view, "aside#manual-panel.hidden")
+      assert has_element?(view, "#manual-panel section#manual-start")
+      assert has_element?(view, ~s(#manual-panel a[href="/boards"][target="_blank"]))
+      assert has_element?(view, ~s(#open-manual[phx-click*='"section":"start"']))
+    end
+  end
+
   describe "boards" do
     test "lists boards with the first one chosen", %{conn: conn} do
       collection = Cluebert.DataCase.unique_collection()

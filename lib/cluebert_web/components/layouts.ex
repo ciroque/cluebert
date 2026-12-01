@@ -43,7 +43,7 @@ defmodule CluebertWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="border-b border-zinc-200 bg-white px-4 sm:px-6 lg:px-8">
+    <header class="border-b border-zinc-200 bg-white px-4 sm:px-6 lg:px-8 print:hidden">
       <div class="mx-auto flex h-14 max-w-5xl items-center justify-between">
         <.link
           navigate={~p"/"}
@@ -65,6 +65,13 @@ defmodule CluebertWeb.Layouts do
             class="rounded-md px-3 py-1.5 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
           >
             Boards
+          </.link>
+          <.link
+            navigate={~p"/manual"}
+            id="nav-manual"
+            class="rounded-md px-3 py-1.5 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+          >
+            Manual
           </.link>
         </nav>
       </div>
