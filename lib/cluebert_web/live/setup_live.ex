@@ -16,6 +16,8 @@ defmodule CluebertWeb.SetupLive do
   """
   use CluebertWeb, :live_view
 
+  import CluebertWeb.ManualComponents
+
   alias Cluebert.{Boards, Game, GameServer}
 
   @impl true
@@ -43,6 +45,9 @@ defmodule CluebertWeb.SetupLive do
         <:subtitle>
           Add the teams and pick a board. The play order is drawn at random when you start.
         </:subtitle>
+        <:actions>
+          <.manual_button />
+        </:actions>
       </.header>
 
       <div class="grid gap-8 md:grid-cols-2">
@@ -157,6 +162,8 @@ defmodule CluebertWeb.SetupLive do
           Start game <.icon name="hero-arrow-right" class="size-5" />
         </.button>
       </div>
+
+      <.manual_panel />
     </Layouts.app>
     """
   end
