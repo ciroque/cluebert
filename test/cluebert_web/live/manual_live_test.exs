@@ -12,8 +12,8 @@ defmodule CluebertWeb.ManualLiveTest do
     assert page_title(view) =~ "Host manual"
 
     for id <- @sections do
-      assert has_element?(view, "section##{id} h2")
-      assert has_element?(view, ~s(#manual-contents a[href="##{id}"]))
+      assert has_element?(view, "section#manual-#{id} h2")
+      assert has_element?(view, ~s(#manual-contents a[href="#manual-#{id}"]))
     end
   end
 
