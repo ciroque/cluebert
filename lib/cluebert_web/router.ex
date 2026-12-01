@@ -10,17 +10,35 @@ defmodule CluebertWeb.Router do
     plug :put_secure_browser_headers
   end
 
+  pipeline :host_auth do
+    plug CluebertWeb.HostAuth
+  end
+
+  # The host's pages, behind the shared password (ADR 13). They are their
+  # own live_session, so navigating here from an open page is a full page
+  # load that goes through the plug.
+  scope "/", CluebertWeb do
+    pipe_through [:browser, :host_auth]
+
+    live_session :host, on_mount: {CluebertWeb.HostAuth, :require_host} do
+      live "/", SetupLive
+      live "/boards", ManageBoardsLive
+      # Before /boards/:id, which would otherwise match "import".
+      live "/boards/import", ImportBoardsLive
+      live "/boards/:id", BoardEditorLive
+      live "/games/:id/host", HostLive
+    end
+  end
+
+  # Open to anyone: the player screen, so a TV needs no password, and the
+  # manual.
   scope "/", CluebertWeb do
     pipe_through :browser
 
-    live "/", SetupLive
-    live "/boards", ManageBoardsLive
-    # Before /boards/:id, which would otherwise match "import".
-    live "/boards/import", ImportBoardsLive
-    live "/boards/:id", BoardEditorLive
-    live "/games/:id/host", HostLive
-    live "/games/:id", BoardLive
-    live "/manual", ManualLive
+    live_session :public do
+      live "/games/:id", BoardLive
+      live "/manual", ManualLive
+    end
   end
 
   # Probes (see CluebertWeb.HealthController); no session or CSRF needed.

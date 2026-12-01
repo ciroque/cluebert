@@ -1,5 +1,9 @@
 import Config
 
+# The host pages' shared password (ADR 13). Production reads it from
+# HOST_AUTH_USERNAME and HOST_AUTH_PASSWORD.
+config :cluebert, :host_auth, username: "host", password: "cluebert"
+
 # Configure your database
 config :cluebert, Cluebert.Repo,
   username: "postgres",

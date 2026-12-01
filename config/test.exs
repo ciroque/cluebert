@@ -1,5 +1,8 @@
 import Config
 
+# The host pages' shared password (ADR 13); ConnCase signs in with it.
+config :cluebert, :host_auth, username: "host", password: "test-password"
+
 # Configure your database
 #
 # The MIX_TEST_PARTITION environment variable can be used

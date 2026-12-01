@@ -31,8 +31,31 @@ defmodule CluebertWeb.ConnCase do
     end
   end
 
+  # Sets up the sandbox and a `conn` signed in as the host (ADR 13), since
+  # most tests are about the host's pages. Tag a test `host_auth: false` for
+  # a `conn` without credentials.
   setup tags do
     Cluebert.DataCase.setup_sandbox(tags)
-    {:ok, conn: Phoenix.ConnTest.build_conn()}
+    conn = Phoenix.ConnTest.build_conn()
+
+    if tags[:host_auth] == false do
+      {:ok, conn: conn}
+    else
+      {:ok, conn: put_host_auth(conn)}
+    end
+  end
+
+  @doc """
+  Adds the host's basic-auth credentials from the test config to `conn`.
+  Pass a `password` to send a wrong one.
+  """
+  def put_host_auth(conn, password \\ nil) do
+    creds = Application.fetch_env!(:cluebert, :host_auth)
+
+    Plug.Conn.put_req_header(
+      conn,
+      "authorization",
+      Plug.BasicAuth.encode_basic_auth(creds[:username], password || creds[:password])
+    )
   end
 end
