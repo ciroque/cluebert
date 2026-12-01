@@ -8,7 +8,8 @@ defmodule CluebertWeb.HostLive do
   is always available until the game is over. A link opens the player
   screen in a window named `cluebert-player`, for the host to move to the
   shared display; every game's link reuses that window. Manual opens and
-  closes the host manual beside the game (`CluebertWeb.ManualComponents`).
+  closes the host manual beside the game (`CluebertWeb.ManualComponents`),
+  at its Play section.
 
   Every change goes through `Cluebert.GameServer`; this view renders what it
   returns and what it broadcasts, so it stays in sync with other screens.
@@ -50,7 +51,7 @@ defmodule CluebertWeb.HostLive do
           <h1 class="text-2xl font-bold tracking-tight">{@board.name}</h1>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <.manual_button />
+          <.manual_button section="play" />
           <.link
             href={~p"/games/#{@game_id}"}
             target="cluebert-player"

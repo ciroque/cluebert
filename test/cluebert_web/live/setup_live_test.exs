@@ -35,6 +35,7 @@ defmodule CluebertWeb.SetupLiveTest do
       assert has_element?(view, "aside#manual-panel.hidden")
       assert has_element?(view, "#manual-panel section#manual-start")
       assert has_element?(view, ~s(#manual-panel a[href="/boards"][target="_blank"]))
+      refute has_element?(view, ~s(#open-manual[phx-click*='"section"']))
     end
   end
 

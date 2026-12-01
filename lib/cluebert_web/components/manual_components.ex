@@ -28,18 +28,22 @@ defmodule CluebertWeb.ManualComponents do
   Renders the Manual button, which opens the manual panel beside the page,
   and closes it when pressed again. The page needs a `manual_panel/1`.
 
+  With `section`, such as `"play"`, opening the panel scrolls it to that
+  section (`manual-play`) instead of the top.
+
   Opening and closing happen in the browser only (`Phoenix.LiveView.JS`),
   so they never reach the server, and the panel stays as it is while the
   page updates.
   """
   attr :id, :string, default: "open-manual"
+  attr :section, :string, default: nil, doc: "the section to open at, e.g. \"play\""
 
   def manual_button(assigns) do
     ~H"""
     <button
       type="button"
       id={@id}
-      phx-click={toggle_manual()}
+      phx-click={toggle_manual(@section)}
       aria-controls="manual-panel"
       aria-expanded="false"
       data-manual-toggle
@@ -64,10 +68,14 @@ defmodule CluebertWeb.ManualComponents do
     <aside
       id="manual-panel"
       aria-label="Host manual"
+      phx-hook=".ManualPanel"
       phx-mounted={JS.remove_class(@page_padding, to: "body")}
       class="fixed inset-y-0 right-0 z-40 hidden w-full max-w-[30rem] overflow-y-auto border-l border-zinc-200 bg-white shadow-xl print:hidden"
     >
-      <div class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-zinc-200 bg-white/95 px-6 py-4 backdrop-blur">
+      <div
+        data-manual-header
+        class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-zinc-200 bg-white px-6 py-4"
+      >
         <h2 class="text-lg font-bold tracking-tight text-zinc-900">Host manual</h2>
         <div class="flex items-center gap-1">
           <a
@@ -81,7 +89,7 @@ defmodule CluebertWeb.ManualComponents do
           <button
             type="button"
             id="close-manual"
-            phx-click={toggle_manual()}
+            phx-click={toggle_manual(nil)}
             aria-label="Close the manual"
             class="cursor-pointer rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
           >
@@ -95,11 +103,38 @@ defmodule CluebertWeb.ManualComponents do
         <.manual_sections link_target="_blank" />
       </div>
     </aside>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".ManualPanel">
+      // Scrolls the panel to a section when a Manual button opens it at one.
+      // Closing sends no section, and opening without one keeps the top.
+      // LiveView shows the panel a frame or two after the event, so this
+      // waits until it is visible before scrolling.
+      export default {
+        mounted() {
+          this.el.addEventListener("cluebert:manual-section", (e) => {
+            const opening = document.querySelector("[data-manual-toggle]")
+              ?.getAttribute("aria-expanded") === "true"
+            if (!opening) return
+            const scroll = (framesLeft) => {
+              const section = this.el.querySelector(`#manual-${e.detail.section}`)
+              const visible = this.el.getClientRects().length > 0
+              if (!section) return
+              if (!visible) {
+                if (framesLeft > 0) requestAnimationFrame(() => scroll(framesLeft - 1))
+                return
+              }
+              const header = this.el.querySelector("[data-manual-header]")
+              this.el.scrollTop = section.offsetTop - (header?.offsetHeight ?? 0) - 16
+            }
+            scroll(30)
+          })
+        }
+      }
+    </script>
     """
   end
 
-  defp toggle_manual(js \\ %JS{}) do
-    js
+  defp toggle_manual(section) do
+    %JS{}
     |> JS.toggle(
       to: "#manual-panel",
       in: {"transition-transform ease-out duration-200", "translate-x-full", "translate-x-0"},
@@ -108,6 +143,13 @@ defmodule CluebertWeb.ManualComponents do
     )
     |> JS.toggle_class(@page_padding, to: "body")
     |> JS.toggle_attribute({"aria-expanded", "true", "false"}, to: "[data-manual-toggle]")
+    |> go_to_section(section)
+  end
+
+  defp go_to_section(js, nil), do: js
+
+  defp go_to_section(js, section) do
+    JS.dispatch(js, "cluebert:manual-section", to: "#manual-panel", detail: %{section: section})
   end
 
   @doc """
@@ -245,8 +287,7 @@ defmodule CluebertWeb.ManualComponents do
 
     <.section id="manual-play" title="Play">
       <p>
-        The team whose turn it is is highlighted in the scores on both screens. On their
-        turn:
+        The scores on both screens highlight the team whose turn it is. On their turn:
       </p>
       <ol class="list-decimal space-y-2 pl-6">
         <li>
@@ -352,6 +393,7 @@ defmodule CluebertWeb.ManualComponents do
           <strong>This manual opens beside the game.</strong>
           Press <strong>Manual</strong>
           on the New game or host screen to open it, and press it again, or ×, to close it.
+          On the host screen it opens at <a href="#manual-play" class="text-blue-700 hover:underline">Play</a>.
           It stays open while you play.
         </li>
         <li>

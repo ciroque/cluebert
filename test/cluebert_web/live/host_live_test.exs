@@ -185,6 +185,11 @@ defmodule CluebertWeb.HostLiveTest do
       assert has_element?(view, "#manual-panel #close-manual")
     end
 
+    test "opens at the Play section", %{view: view} do
+      assert has_element?(view, ~s(#open-manual[phx-click*='"section":"play"']))
+      refute has_element?(view, ~s(#close-manual[phx-click*='"section"']))
+    end
+
     test "opens links to other pages in a new tab, so the game screen stays", %{view: view} do
       assert has_element?(view, ~s(#manual-panel a[href="/boards"][target="_blank"]))
       assert has_element?(view, ~s(#manual-panel-new-tab[href="/manual"][target="_blank"]))
