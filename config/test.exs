@@ -23,6 +23,9 @@ config :cluebert, CluebertWeb.Endpoint,
   secret_key_base: "I2apPt5NPfE2xkD9VzJ4LgaRHyXQaOsYQc2MOcnjFSmFbgvtcc0BmvFoqNgwQ3/j",
   server: false
 
+# Tests purge deleted boards themselves (ADR 14).
+config :cluebert, Cluebert.Boards.Purger, enabled: false
+
 # Print only warnings and errors during test
 config :logger, level: :warning
 

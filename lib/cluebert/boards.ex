@@ -6,6 +6,12 @@ defmodule Cluebert.Boards do
   Every board belongs to a collection; boards created without one go into
   `default_collection_name/0`. A game copies a board once when it starts
   (ADR 5), so changing a board here never affects a game in progress.
+
+  Deleting a board only marks it deleted (ADR 14). Every function here
+  ignores deleted boards, except the ones for recently deleted boards:
+  `list_deleted_boards/0`, `get_deleted_board!/1`, `restore_board/1`,
+  `delete_board_forever/1` and `purge_deleted_boards/1`. Deleted boards are
+  purged `deleted_board_retention_days/0` days after they were deleted.
   """
   import Ecto.Query, warn: false
 
@@ -13,10 +19,19 @@ defmodule Cluebert.Boards do
   alias Cluebert.Boards.{Board, Category, Clue, Collection}
 
   @default_collection "General"
+  @retention_days 30
 
   @doc "The collection boards go into when none is given."
   @spec default_collection_name() :: String.t()
   def default_collection_name, do: @default_collection
+
+  @doc "How many days a deleted board is kept before it is purged."
+  @spec deleted_board_retention_days() :: pos_integer()
+  def deleted_board_retention_days, do: @retention_days
+
+  # Boards that haven't been deleted. Every query for boards starts here,
+  # except the ones for recently deleted boards.
+  defp live_boards, do: from(b in Board, where: is_nil(b.deleted_at))
 
   @doc """
   Returns the collection named `name` (trimmed), creating it if needed.
@@ -45,7 +60,7 @@ defmodule Cluebert.Boards do
   def list_collections_with_boards do
     counts =
       Repo.all(
-        from b in Board,
+        from b in live_boards(),
           left_join: c in assoc(b, :categories),
           left_join: cl in assoc(c, :clues),
           group_by: b.id,
@@ -55,7 +70,7 @@ defmodule Cluebert.Boards do
 
     Collection
     |> order_by(asc: :name)
-    |> preload(:boards)
+    |> preload(boards: ^live_boards())
     |> Repo.all()
     |> Enum.map(fn collection ->
       boards = Enum.map(collection.boards, &%{&1 | clue_count: Map.get(counts, &1.id, 0)})
@@ -90,14 +105,21 @@ defmodule Cluebert.Boards do
   end
 
   @doc """
-  Deletes a collection. Only an empty collection can be deleted; one that
-  still has boards returns an error changeset on `:boards`.
+  Deletes a collection. Only a collection with no boards can be deleted;
+  one that still has boards returns an error changeset on `:boards`. Its
+  recently deleted boards, if any, are deleted for good with it.
   """
   @spec delete_collection(Collection.t()) :: {:ok, Collection.t()} | {:error, Ecto.Changeset.t()}
   def delete_collection(%Collection{} = collection) do
-    collection
-    |> Collection.delete_changeset()
-    |> Repo.delete()
+    Repo.transact(fn ->
+      Repo.delete_all(
+        from b in Board, where: b.collection_id == ^collection.id and not is_nil(b.deleted_at)
+      )
+
+      collection
+      |> Collection.delete_changeset()
+      |> Repo.delete()
+    end)
   end
 
   @doc """
@@ -107,7 +129,7 @@ defmodule Cluebert.Boards do
   @spec list_boards() :: [Board.t()]
   def list_boards do
     Repo.all(
-      from b in Board,
+      from b in live_boards(),
         join: c in assoc(b, :collection),
         order_by: [asc: c.name, asc: b.name],
         preload: [collection: c]
@@ -149,7 +171,13 @@ defmodule Cluebert.Boards do
   Raises `Ecto.NoResultsError` if there is none.
   """
   @spec get_board_summary!(term()) :: Board.t()
-  def get_board_summary!(id), do: Board |> Repo.get!(id) |> Repo.preload(:collection)
+  def get_board_summary!(id), do: live_boards() |> Repo.get!(id) |> Repo.preload(:collection)
+
+  @doc "Gets the board named `name` in `collection`, or `nil` if there is none."
+  @spec get_board_by_name(Collection.t(), String.t()) :: Board.t() | nil
+  def get_board_by_name(%Collection{} = collection, name) do
+    Repo.get_by(live_boards(), collection_id: collection.id, name: name)
+  end
 
   @doc "Returns a changeset for naming a board, for forms."
   @spec change_board_name(Board.t(), map()) :: Ecto.Changeset.t()
@@ -176,11 +204,75 @@ defmodule Cluebert.Boards do
   end
 
   @doc """
-  Deletes a board with its categories and clues. Games already running keep
-  their own copy (ADR 5).
+  Deletes a board: it moves to the recently deleted boards, where it can be
+  restored until it is purged (ADR 14). Games already running keep their
+  own copy (ADR 5).
   """
   @spec delete_board(Board.t()) :: {:ok, Board.t()} | {:error, Ecto.Changeset.t()}
-  def delete_board(%Board{} = board), do: Repo.delete(board)
+  def delete_board(%Board{} = board) do
+    board
+    |> Ecto.Changeset.change(deleted_at: DateTime.utc_now(:second))
+    |> Repo.update()
+  end
+
+  @doc """
+  Lists the recently deleted boards with their collection preloaded, most
+  recently deleted first.
+  """
+  @spec list_deleted_boards() :: [Board.t()]
+  def list_deleted_boards do
+    Repo.all(
+      from b in Board,
+        where: not is_nil(b.deleted_at),
+        order_by: [desc: b.deleted_at, asc: b.name],
+        preload: :collection
+    )
+  end
+
+  @doc "Counts the recently deleted boards."
+  @spec count_deleted_boards() :: non_neg_integer()
+  def count_deleted_boards do
+    Repo.aggregate(from(b in Board, where: not is_nil(b.deleted_at)), :count)
+  end
+
+  @doc """
+  Gets a recently deleted board with its collection preloaded. Raises
+  `Ecto.NoResultsError` if there is no such deleted board.
+  """
+  @spec get_deleted_board!(term()) :: Board.t()
+  def get_deleted_board!(id) do
+    from(b in Board, where: not is_nil(b.deleted_at))
+    |> Repo.get!(id)
+    |> Repo.preload(:collection)
+  end
+
+  @doc """
+  Restores a recently deleted board to its collection. Fails if the
+  collection now has another board with the same name.
+  """
+  @spec restore_board(Board.t()) :: {:ok, Board.t()} | {:error, Ecto.Changeset.t()}
+  def restore_board(%Board{} = board) do
+    board
+    |> Board.name_changeset(%{})
+    |> Ecto.Changeset.put_change(:deleted_at, nil)
+    |> Repo.update()
+  end
+
+  @doc """
+  Deletes a recently deleted board for good, with its categories and clues.
+  """
+  @spec delete_board_forever(Board.t()) :: {:ok, Board.t()} | {:error, Ecto.Changeset.t()}
+  def delete_board_forever(%Board{deleted_at: %DateTime{}} = board), do: Repo.delete(board)
+
+  @doc """
+  Deletes for good every board deleted before `cutoff`, which defaults to
+  `deleted_board_retention_days/0` days ago. Returns how many were purged.
+  """
+  @spec purge_deleted_boards(DateTime.t()) :: non_neg_integer()
+  def purge_deleted_boards(cutoff \\ DateTime.add(DateTime.utc_now(), -@retention_days, :day)) do
+    {count, _} = Repo.delete_all(from b in Board, where: b.deleted_at < ^cutoff)
+    count
+  end
 
   @doc """
   Loads a board with its categories and their clues preloaded, both in
@@ -191,7 +283,7 @@ defmodule Cluebert.Boards do
   @spec get_board!(term()) :: Board.t()
   def get_board!(id) do
     query =
-      from b in Board,
+      from b in live_boards(),
         where: b.id == ^id,
         left_join: c in assoc(b, :categories),
         left_join: cl in assoc(c, :clues),

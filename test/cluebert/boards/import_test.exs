@@ -44,7 +44,7 @@ defmodule Cluebert.Boards.ImportTest do
   defp boards_in(collection) do
     Board
     |> join(:inner, [b], c in assoc(b, :collection))
-    |> where([_b, c], c.name == ^collection)
+    |> where([b, c], c.name == ^collection and is_nil(b.deleted_at))
     |> Repo.all()
   end
 
@@ -122,6 +122,15 @@ defmodule Cluebert.Boards.ImportTest do
       assert new.id != old.id
       assert [%{title: "New"}] = Boards.get_board!(new.id).categories
       assert_raise Ecto.NoResultsError, fn -> Boards.get_board!(old.id) end
+      # The replaced version can be restored once the new one is renamed (ADR 14).
+      assert Boards.get_deleted_board!(old.id).name == "Lesson 1"
+    end
+
+    test "that were deleted don't count", %{collection: collection} do
+      [%{board: old}] = import!(board(collection, "Lesson 1"))
+      {:ok, _} = Boards.delete_board(old)
+
+      assert [%{replaced?: false}] = import!(board(collection, "Lesson 1"))
     end
 
     test "with the same name in another collection are left alone", %{collection: collection} do

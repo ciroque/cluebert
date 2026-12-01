@@ -27,7 +27,7 @@ defmodule CluebertWeb.ImportBoardsLiveTest do
     Repo.all(
       from b in Board,
         join: c in assoc(b, :collection),
-        where: c.name == ^collection,
+        where: c.name == ^collection and is_nil(b.deleted_at),
         order_by: b.name,
         select: b.name
     )
@@ -61,7 +61,11 @@ defmodule CluebertWeb.ImportBoardsLiveTest do
     assert boards_in(collection) == ["Lesson 1"]
 
     [board] =
-      Repo.all(from b in Board, join: c in assoc(b, :collection), where: c.name == ^collection)
+      Repo.all(
+        from b in Board,
+          join: c in assoc(b, :collection),
+          where: c.name == ^collection and is_nil(b.deleted_at)
+      )
 
     assert has_element?(
              view,
@@ -100,7 +104,11 @@ defmodule CluebertWeb.ImportBoardsLiveTest do
     assert has_element?(view, "#result-0[data-status=ok]", "Replaced")
 
     [board] =
-      Repo.all(from b in Board, join: c in assoc(b, :collection), where: c.name == ^collection)
+      Repo.all(
+        from b in Board,
+          join: c in assoc(b, :collection),
+          where: c.name == ^collection and is_nil(b.deleted_at)
+      )
 
     assert [%{clues: [%{prompt: "New prompt"}]}] = Boards.get_board!(board.id).categories
   end

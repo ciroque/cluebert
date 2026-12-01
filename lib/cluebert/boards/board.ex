@@ -3,7 +3,10 @@ defmodule Cluebert.Boards.Board do
   A named board: an ordered list of categories, each with its own clues.
 
   Boards can have any shape (ADR 6). Each board belongs to one collection,
-  and names are unique within it (ADR 9).
+  and names are unique within it (ADR 9) among boards that aren't deleted.
+
+  A deleted board has `deleted_at` set and is kept for a while so it can be
+  restored (ADR 14).
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -15,6 +18,7 @@ defmodule Cluebert.Boards.Board do
   schema "boards" do
     field :name, :string
     field :clue_count, :integer, virtual: true
+    field :deleted_at, :utc_datetime
 
     belongs_to :collection, Collection
     has_many :categories, Category, preload_order: [asc: :position]

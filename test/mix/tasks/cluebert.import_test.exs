@@ -2,6 +2,7 @@ defmodule Mix.Tasks.Cluebert.ImportTest do
   # Mix.shell/1 is global, so these tests run on their own.
   use Cluebert.DataCase, async: false
 
+  alias Cluebert.Boards
   alias Cluebert.Boards.Board
   alias Mix.Tasks.Cluebert.Import, as: ImportTask
 
@@ -26,7 +27,10 @@ defmodule Mix.Tasks.Cluebert.ImportTest do
 
   defp count(collection) do
     Repo.aggregate(
-      from(b in Board, join: c in assoc(b, :collection), where: c.name == ^collection),
+      from(b in Board,
+        join: c in assoc(b, :collection),
+        where: c.name == ^collection and is_nil(b.deleted_at)
+      ),
       :count
     )
   end
@@ -55,6 +59,9 @@ defmodule Mix.Tasks.Cluebert.ImportTest do
     assert_received {:mix_shell, :info, [msg]}
     assert msg =~ ~s(Replaced "One")
     assert count(collection) == 1
+    # The replaced board can still be restored (ADR 14).
+    assert [%{name: "One"}] =
+             Enum.filter(Boards.list_deleted_boards(), &(&1.collection.name == collection))
   end
 
   @tag :tmp_dir
