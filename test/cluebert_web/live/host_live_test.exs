@@ -177,9 +177,9 @@ defmodule CluebertWeb.HostLiveTest do
   describe "the manual panel" do
     setup :start_game
 
-    test "is on the page, hidden until opened", %{view: view} do
-      assert has_element?(view, "#open-manual[aria-controls=manual-panel]")
-      assert has_element?(view, "#manual-panel.hidden[role=dialog]")
+    test "is beside the game, closed until the Manual button opens it", %{view: view} do
+      assert has_element?(view, "#open-manual[aria-controls=manual-panel][aria-expanded=false]")
+      assert has_element?(view, "aside#manual-panel.hidden")
       assert has_element?(view, "#manual-panel #manual-panel-contents")
       assert has_element?(view, "#manual-panel section#manual-play")
       assert has_element?(view, "#manual-panel #close-manual")

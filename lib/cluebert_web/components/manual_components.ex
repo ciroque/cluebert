@@ -1,7 +1,7 @@
 defmodule CluebertWeb.ManualComponents do
   @moduledoc """
   The host manual's text, shared by the `/manual` page and the manual panel
-  on the host screen.
+  that the New game and host screens open beside themselves.
 
   It describes behavior set by the ADRs and `Cluebert.Game`. When a rule or
   a screen changes, update it in the same PR.
@@ -19,6 +19,96 @@ defmodule CluebertWeb.ManualComponents do
     {"manage-boards", "Manage boards"},
     {"good-to-know", "Good to know"}
   ]
+
+  # Wide screens make room for the open panel by padding the page; narrower
+  # ones show it over the page.
+  @page_padding "xl:pr-[30rem]"
+
+  @doc """
+  Renders the Manual button, which opens the manual panel beside the page,
+  and closes it when pressed again. The page needs a `manual_panel/1`.
+
+  Opening and closing happen in the browser only (`Phoenix.LiveView.JS`),
+  so they never reach the server, and the panel stays as it is while the
+  page updates.
+  """
+  attr :id, :string, default: "open-manual"
+
+  def manual_button(assigns) do
+    ~H"""
+    <button
+      type="button"
+      id={@id}
+      phx-click={toggle_manual()}
+      aria-controls="manual-panel"
+      aria-expanded="false"
+      data-manual-toggle
+      class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 aria-expanded:border-blue-300 aria-expanded:bg-blue-50 aria-expanded:text-blue-700"
+    >
+      <.icon name="hero-book-open" class="size-4" /> Manual
+    </button>
+    """
+  end
+
+  @doc """
+  Renders the manual in a panel on the right of the window, hidden until
+  `manual_button/1` opens it. It closes only with that button or its own
+  close button: the page stays usable while it is open, so the host can
+  read it during a game. Links in it open in a new tab, so the page itself
+  never changes.
+  """
+  def manual_panel(assigns) do
+    assigns = assign(assigns, :page_padding, @page_padding)
+
+    ~H"""
+    <aside
+      id="manual-panel"
+      aria-label="Host manual"
+      phx-mounted={JS.remove_class(@page_padding, to: "body")}
+      class="fixed inset-y-0 right-0 z-40 hidden w-full max-w-[30rem] overflow-y-auto border-l border-zinc-200 bg-white shadow-xl print:hidden"
+    >
+      <div class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-zinc-200 bg-white/95 px-6 py-4 backdrop-blur">
+        <h2 class="text-lg font-bold tracking-tight text-zinc-900">Host manual</h2>
+        <div class="flex items-center gap-1">
+          <a
+            href={~p"/manual"}
+            target="_blank"
+            id="manual-panel-new-tab"
+            class="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+          >
+            <.icon name="hero-arrow-top-right-on-square" class="size-4" /> New tab
+          </a>
+          <button
+            type="button"
+            id="close-manual"
+            phx-click={toggle_manual()}
+            aria-label="Close the manual"
+            class="cursor-pointer rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+          >
+            <.icon name="hero-x-mark" class="size-5" />
+          </button>
+        </div>
+      </div>
+      <%!-- Sections scroll to below the sticky header when a contents link is used. --%>
+      <div class="space-y-8 px-6 py-6 text-zinc-700 [&_section]:scroll-mt-20">
+        <.manual_contents id="manual-panel-contents" />
+        <.manual_sections link_target="_blank" />
+      </div>
+    </aside>
+    """
+  end
+
+  defp toggle_manual(js \\ %JS{}) do
+    js
+    |> JS.toggle(
+      to: "#manual-panel",
+      in: {"transition-transform ease-out duration-200", "translate-x-full", "translate-x-0"},
+      out: {"transition-transform ease-in duration-150", "translate-x-0", "translate-x-full"},
+      time: 200
+    )
+    |> JS.toggle_class(@page_padding, to: "body")
+    |> JS.toggle_attribute({"aria-expanded", "true", "false"}, to: "[data-manual-toggle]")
+  end
 
   @doc """
   Renders the contents: a numbered list of links to each section.
@@ -259,10 +349,10 @@ defmodule CluebertWeb.ManualComponents do
     <.section id="manual-good-to-know" title="Good to know">
       <ul class="list-disc space-y-2 pl-6">
         <li>
-          <strong>This manual is on the host screen too.</strong>
+          <strong>This manual opens beside the game.</strong>
           Press <strong>Manual</strong>
-          there to read it beside the game. The game carries on while it's open. Close it with
-          ×, Esc, or by clicking outside it.
+          on the New game or host screen to open it, and press it again, or ×, to close it.
+          It stays open while you play.
         </li>
         <li>
           <strong>Refreshing is safe.</strong>
