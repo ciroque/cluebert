@@ -3,7 +3,8 @@ defmodule CluebertWeb.ManageBoardsLive do
   Board management at `/boards` (ADR 9): collections and the boards in them.
 
   Collections can be created, renamed and deleted (only when empty). Boards
-  can be created, renamed, moved to another collection and deleted. Boards
+  can be created, renamed, moved to another collection and deleted; deleted
+  boards go to Recently deleted, at `/boards/deleted` (ADR 14). Boards
   with no clues are pointed out, since a game can't be started with them.
   Editing boards never affects a game in progress (ADR 5).
 
@@ -35,6 +36,16 @@ defmodule CluebertWeb.ManageBoardsLive do
           Collections group boards, like "Primary Lessons" or "General Knowledge".
         </:subtitle>
         <:actions>
+          <.button id="recently-deleted" navigate={~p"/boards/deleted"}>
+            <.icon name="hero-trash" class="size-4" /> Recently deleted
+            <span
+              :if={@deleted_count > 0}
+              id="deleted-count"
+              class="rounded-full bg-zinc-200 px-2 text-xs font-semibold tabular-nums text-zinc-700"
+            >
+              {@deleted_count}
+            </span>
+          </.button>
           <.button id="import-boards" navigate={~p"/boards/import"}>
             <.icon name="hero-arrow-up-tray" class="size-4" /> Import JSON
           </.button>
@@ -89,7 +100,7 @@ defmodule CluebertWeb.ManageBoardsLive do
                 phx-value-id={collection.id}
                 disabled={collection.boards != []}
                 title={if(collection.boards != [], do: "Move or delete its boards first")}
-                data-confirm={"Delete the collection \"#{collection.name}\"?"}
+                data-confirm={"Delete the collection \"#{collection.name}\"? Any of its boards in Recently deleted are deleted for good."}
               />
             </div>
           <% end %>
@@ -164,7 +175,7 @@ defmodule CluebertWeb.ManageBoardsLive do
                   danger
                   phx-click="delete_board"
                   phx-value-id={board.id}
-                  data-confirm={"Delete the board \"#{board.name}\" and all its clues?"}
+                  data-confirm={"Delete the board \"#{board.name}\"? You can restore it from Recently deleted for #{Boards.deleted_board_retention_days()} days."}
                 />
               </div>
             <% end %>
@@ -345,13 +356,18 @@ defmodule CluebertWeb.ManageBoardsLive do
 
     {:noreply,
      socket
-     |> put_flash(:info, "Deleted the board \"#{board.name}\".")
+     |> put_flash(:info, "Deleted \"#{board.name}\". You can restore it from Recently deleted.")
      |> load()}
   end
 
   ## Helpers
 
-  defp load(socket), do: assign(socket, :collections, Boards.list_collections_with_boards())
+  defp load(socket) do
+    assign(socket,
+      collections: Boards.list_collections_with_boards(),
+      deleted_count: Boards.count_deleted_boards()
+    )
+  end
 
   defp edit(socket, editing, changeset),
     do: assign(socket, editing: editing, form: to_form(changeset))

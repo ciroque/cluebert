@@ -176,6 +176,15 @@ defmodule CluebertWeb.ManageBoardsLiveTest do
 
       refute has_element?(view, "#board-#{lesson.id}")
       assert has_element?(view, "#collection-empty-#{collection.id}")
+      assert has_element?(view, "#recently-deleted #deleted-count", "1")
+      assert %{deleted_at: %DateTime{}} = Boards.get_deleted_board!(lesson.id)
+    end
+
+    test "links to Recently deleted", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/boards")
+
+      assert has_element?(view, ~s(#recently-deleted[href="/boards/deleted"]))
+      refute has_element?(view, "#deleted-count")
     end
   end
 end

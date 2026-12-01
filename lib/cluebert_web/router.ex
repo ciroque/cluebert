@@ -23,8 +23,9 @@ defmodule CluebertWeb.Router do
     live_session :host, on_mount: {CluebertWeb.HostAuth, :require_host} do
       live "/", SetupLive
       live "/boards", ManageBoardsLive
-      # Before /boards/:id, which would otherwise match "import".
+      # Before /boards/:id, which would otherwise match them.
       live "/boards/import", ImportBoardsLive
+      live "/boards/deleted", DeletedBoardsLive
       live "/boards/:id", BoardEditorLive
       live "/games/:id/host", HostLive
     end
