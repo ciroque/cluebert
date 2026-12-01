@@ -41,6 +41,21 @@ if config_env() == :dev do
 end
 
 if config_env() == :prod do
+  # The host pages' shared password (ADR 13).
+  host_auth_username =
+    System.get_env("HOST_AUTH_USERNAME") ||
+      raise "environment variable HOST_AUTH_USERNAME is missing."
+
+  host_auth_password =
+    System.get_env("HOST_AUTH_PASSWORD") ||
+      raise "environment variable HOST_AUTH_PASSWORD is missing."
+
+  if String.length(host_auth_password) < 12 do
+    raise "HOST_AUTH_PASSWORD must be at least 12 characters."
+  end
+
+  config :cluebert, :host_auth, username: host_auth_username, password: host_auth_password
+
   # Either DATABASE_URL, or its parts in separate variables (as the Helm
   # chart sets them), so a password needs no URL escaping.
   database =

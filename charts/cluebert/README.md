@@ -44,6 +44,13 @@ upgrade between game sessions. Boards are in Postgres and are kept.
 4. **DNS** for `cluebert.stochastica.xyz` (the `host` value), pointing at
    the cluster's Traefik. The certificate is issued by `letsencrypt-dns`,
    which must be able to answer DNS challenges for `stochastica.xyz`.
+5. **A password for the host's pages** (ADR 13): New game, Boards and the
+   host screen ask for it, and the player screen and manual don't. Generate
+   one of 12 characters or more, for example `openssl rand -base64 18`, keep
+   it with the other secrets as `CLUEBERT_HOST_PASSWORD`, and share it with
+   the hosts. The username is `host` unless `app.hostAuth.username` says
+   otherwise. To change it, `helm upgrade` with the new one: browsers that
+   knew the old one are asked again.
 
 ## Install or upgrade a release
 
@@ -58,6 +65,7 @@ helm upgrade --install cluebert ./cluebert-1.2.3.tgz \
   --set app.database.hostname="$DB_HOST" \
   --set app.database.username=cluebert_rw \
   --set app.database.password="$CLUEBERT_RW_PASSWORD" \
+  --set app.hostAuth.password="$CLUEBERT_HOST_PASSWORD" \
   --timeout 12m \
   -n cluebert \
   --create-namespace
@@ -80,6 +88,7 @@ helm upgrade --install cluebert ./charts/cluebert \
   --set app.database.hostname="$DB_HOST" \
   --set app.database.username=cluebert_rw \
   --set app.database.password="$CLUEBERT_RW_PASSWORD" \
+  --set app.hostAuth.password="$CLUEBERT_HOST_PASSWORD" \
   --timeout 12m \
   -n cluebert \
   --create-namespace
@@ -87,8 +96,8 @@ helm upgrade --install cluebert ./charts/cluebert \
 
 Generate a secret key base once with `mix phx.gen.secret` and keep it with
 the others (`CLUEBERT_SECRET_KEY_BASE` above is a suggested name). Changing
-it later only drops open sessions and LiveView connections; there are no
-accounts (ADR 10).
+it later only drops open sessions and LiveView connections, and hosts are
+asked for the password again; there are no accounts (ADR 13).
 
 On a first install the migrate Job also imports `priv/boards/*.json` (the
 Sampler board). Upgrades only migrate, so boards edited in the app are left
@@ -144,6 +153,8 @@ The database is not touched.
 | `app.database.username` | Database user, `cluebert_rw` from `sql/create_roles.sql`. **Required** | `""` |
 | `app.database.password` | Database password. **Required** | `""` |
 | `app.poolSize` | Database connection pool size | `10` |
+| `app.hostAuth.username` | Username for the host's pages (ADR 13) | `host` |
+| `app.hostAuth.password` | Password for the host's pages, 12 characters or more. **Required** | `""` |
 | `migrate.enabled` | Run the migrate Job on install and upgrade | `true` |
 | `migrate.seedOnInstall` | Also seed the boards on a first install | `true` |
 | `migrate.backoffLimit` | Retries after the migrate container fails | `1` |

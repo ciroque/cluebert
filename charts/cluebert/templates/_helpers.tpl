@@ -63,6 +63,20 @@ The Secret's data, shared by the release Secret and the migrate hook's.
 secret-key-base: {{ required "app.secretKeyBase is required (mix phx.gen.secret)" .Values.app.secretKeyBase | b64enc | quote }}
 database-username: {{ required "app.database.username is required" .Values.app.database.username | b64enc | quote }}
 database-password: {{ required "app.database.password is required" .Values.app.database.password | b64enc | quote }}
+host-auth-username: {{ required "app.hostAuth.username is required" .Values.app.hostAuth.username | b64enc | quote }}
+host-auth-password: {{ include "cluebert.hostAuthPassword" . | b64enc | quote }}
+{{- end }}
+
+{{/*
+The host pages' password (ADR 13): required, and at least 12 characters,
+which the app also checks at startup.
+*/}}
+{{- define "cluebert.hostAuthPassword" -}}
+{{- $password := required "app.hostAuth.password is required" .Values.app.hostAuth.password -}}
+{{- if lt (len $password) 12 -}}
+{{- fail "app.hostAuth.password must be at least 12 characters" -}}
+{{- end -}}
+{{- $password -}}
 {{- end }}
 
 {{/*
@@ -92,6 +106,16 @@ read a different Secret.
     secretKeyRef:
       name: {{ $secretName }}
       key: database-password
+- name: HOST_AUTH_USERNAME
+  valueFrom:
+    secretKeyRef:
+      name: {{ $secretName }}
+      key: host-auth-username
+- name: HOST_AUTH_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: {{ $secretName }}
+      key: host-auth-password
 - name: POOL_SIZE
   value: {{ .Values.app.poolSize | quote }}
 - name: PHX_HOST

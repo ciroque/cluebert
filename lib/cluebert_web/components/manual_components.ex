@@ -418,9 +418,12 @@ defmodule CluebertWeb.ManualComponents do
           >New game</.page_link>.
         </li>
         <li>
-          <strong>Keep the host screen's address to yourself.</strong>
-          Cluebert has no logins. Anyone with a game's host address can judge its answers,
-          and anyone who can open the app can change boards.
+          <strong>The host's pages need the password.</strong>
+          New game, Boards and the host screen ask for the Cluebert username and password.
+          Your browser remembers them until you close it. The player screen and this manual
+          don't ask, so a TV can show the board without them. Everyone with the password
+          shares the same boards, and can judge a game if they have its host screen's
+          address, so keep that address to yourself.
         </li>
         <li>
           <strong>Team names are not stored.</strong>

@@ -4,7 +4,9 @@ Date: 2026-11-25
 
 ## Status
 
-Accepted.
+Amended by [ADR 13](0013-a-shared-password-for-the-host-pages.md): the
+host's pages are now behind a shared password. The rest of this decision,
+no accounts, still holds.
 
 ## Context
 

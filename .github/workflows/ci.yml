@@ -137,7 +137,8 @@ jobs:
             --set app.secretKeyBase=ci-placeholder \
             --set app.database.hostname=db \
             --set app.database.username=cluebert_rw \
-            --set app.database.password=ci-placeholder
+            --set app.database.password=ci-placeholder \
+            --set app.hostAuth.password=ci-placeholder-password
           helm lint --strict charts/cluebert "$@"
           helm template cluebert charts/cluebert "$@" > /dev/null
           helm template cluebert charts/cluebert "$@" --set ingress.enabled=false --set migrate.enabled=false > /dev/null
