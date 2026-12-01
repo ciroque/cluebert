@@ -46,7 +46,7 @@ defmodule CluebertWeb.SetupLive do
           Add the teams and pick a board. The play order is drawn at random when you start.
         </:subtitle>
         <:actions>
-          <.manual_button />
+          <.manual_button section="start" />
         </:actions>
       </.header>
 

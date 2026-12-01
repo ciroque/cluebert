@@ -28,14 +28,14 @@ defmodule CluebertWeb.SetupLiveTest do
   end
 
   describe "the manual panel" do
-    test "is on the page, closed until the Manual button opens it", %{conn: conn} do
+    test "is on the page, closed until the Manual button opens it at Start a game", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/")
 
       assert has_element?(view, "#open-manual[aria-controls=manual-panel][aria-expanded=false]")
       assert has_element?(view, "aside#manual-panel.hidden")
       assert has_element?(view, "#manual-panel section#manual-start")
       assert has_element?(view, ~s(#manual-panel a[href="/boards"][target="_blank"]))
-      refute has_element?(view, ~s(#open-manual[phx-click*='"section"']))
+      assert has_element?(view, ~s(#open-manual[phx-click*='"section":"start"']))
     end
   end
 

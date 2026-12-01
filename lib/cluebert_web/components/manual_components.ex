@@ -393,7 +393,10 @@ defmodule CluebertWeb.ManualComponents do
           <strong>This manual opens beside the game.</strong>
           Press <strong>Manual</strong>
           on the New game or host screen to open it, and press it again, or ×, to close it.
-          On the host screen it opens at <a href="#manual-play" class="text-blue-700 hover:underline">Play</a>.
+          It opens at <a href="#manual-start" class="text-blue-700 hover:underline">Start a game</a>
+          on the New game screen, and at
+          <a href="#manual-play" class="text-blue-700 hover:underline">Play</a>
+          on the host screen.
           It stays open while you play.
         </li>
         <li>
