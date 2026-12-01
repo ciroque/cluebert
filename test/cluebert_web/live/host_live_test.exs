@@ -174,6 +174,24 @@ defmodule CluebertWeb.HostLiveTest do
     end
   end
 
+  describe "the manual panel" do
+    setup :start_game
+
+    test "is on the page, hidden until opened", %{view: view} do
+      assert has_element?(view, "#open-manual[aria-controls=manual-panel]")
+      assert has_element?(view, "#manual-panel.hidden[role=dialog]")
+      assert has_element?(view, "#manual-panel #manual-panel-contents")
+      assert has_element?(view, "#manual-panel section#manual-play")
+      assert has_element?(view, "#manual-panel #close-manual")
+    end
+
+    test "opens links to other pages in a new tab, so the game screen stays", %{view: view} do
+      assert has_element?(view, ~s(#manual-panel a[href="/boards"][target="_blank"]))
+      assert has_element?(view, ~s(#manual-panel-new-tab[href="/manual"][target="_blank"]))
+      refute has_element?(view, ~s(#manual-panel a[data-phx-link]))
+    end
+  end
+
   describe "an unknown game" do
     test "redirects home", %{conn: conn} do
       assert {:error, {:live_redirect, %{to: "/", flash: %{"error" => _}}}} =

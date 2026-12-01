@@ -7,7 +7,9 @@ defmodule CluebertWeb.HostLive do
   and response, and marks it Correct or Incorrect (ADR 3). End Game
   is always available until the game is over. A link opens the player
   screen in a window named `cluebert-player`, for the host to move to the
-  shared display; every game's link reuses that window.
+  shared display; every game's link reuses that window. Manual opens the
+  host manual in a panel over the screen, shown and hidden in the browser
+  only, so it never touches the game.
 
   Every change goes through `Cluebert.GameServer`; this view renders what it
   returns and what it broadcasts, so it stays in sync with other screens.
@@ -17,6 +19,7 @@ defmodule CluebertWeb.HostLive do
   use CluebertWeb, :live_view
 
   import CluebertWeb.GameComponents
+  import CluebertWeb.ManualComponents
 
   alias Cluebert.{Game, GameServer}
 
@@ -48,6 +51,15 @@ defmodule CluebertWeb.HostLive do
           <h1 class="text-2xl font-bold tracking-tight">{@board.name}</h1>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="open-manual"
+            phx-click={show_manual()}
+            aria-controls="manual-panel"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+          >
+            <.icon name="hero-book-open" class="size-4" /> Manual
+          </button>
           <.link
             href={~p"/games/#{@game_id}"}
             target="cluebert-player"
@@ -122,8 +134,103 @@ defmodule CluebertWeb.HostLive do
       </section>
 
       <.board board={@board} game={@game} selectable />
+
+      <.manual_panel />
     </Layouts.app>
     """
+  end
+
+  # The host manual in a panel that slides in from the right. Showing and
+  # hiding it are JS commands, so they never reach the server or the game.
+  defp manual_panel(assigns) do
+    ~H"""
+    <div
+      id="manual-panel"
+      class="relative z-50 hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="manual-panel-title"
+      phx-window-keydown={hide_manual()}
+      phx-key="Escape"
+    >
+      <div
+        id="manual-panel-backdrop"
+        class="fixed inset-0 hidden bg-zinc-900/40"
+        aria-hidden="true"
+        phx-click={hide_manual()}
+      >
+      </div>
+      <div
+        id="manual-panel-sheet"
+        class="fixed inset-y-0 right-0 hidden w-full max-w-xl overflow-y-auto bg-white shadow-2xl"
+      >
+        <div class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-zinc-200 bg-white/95 px-6 py-4 backdrop-blur">
+          <h2 id="manual-panel-title" class="text-lg font-bold tracking-tight text-zinc-900">
+            Host manual
+          </h2>
+          <div class="flex items-center gap-1">
+            <a
+              href={~p"/manual"}
+              target="_blank"
+              id="manual-panel-new-tab"
+              class="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+            >
+              <.icon name="hero-arrow-top-right-on-square" class="size-4" /> New tab
+            </a>
+            <button
+              type="button"
+              id="close-manual"
+              phx-click={hide_manual()}
+              aria-label="Close the manual"
+              class="cursor-pointer rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+            >
+              <.icon name="hero-x-mark" class="size-5" />
+            </button>
+          </div>
+        </div>
+        <%!-- Sections scroll to below the sticky header when a contents link is used. --%>
+        <div class="space-y-8 px-6 py-6 text-zinc-700 [&_section]:scroll-mt-20">
+          <.manual_contents id="manual-panel-contents" />
+          <.manual_sections link_target="_blank" />
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  defp show_manual(js \\ %JS{}) do
+    js
+    |> JS.push_focus()
+    |> JS.show(to: "#manual-panel")
+    |> JS.show(
+      to: "#manual-panel-backdrop",
+      transition: {"transition-opacity ease-out duration-200", "opacity-0", "opacity-100"}
+    )
+    |> JS.show(
+      to: "#manual-panel-sheet",
+      transition:
+        {"transition-transform ease-out duration-300", "translate-x-full", "translate-x-0"},
+      time: 300
+    )
+    |> JS.add_class("overflow-hidden", to: "body")
+    |> JS.focus_first(to: "#manual-panel-sheet")
+  end
+
+  defp hide_manual(js \\ %JS{}) do
+    js
+    |> JS.hide(
+      to: "#manual-panel-backdrop",
+      transition: {"transition-opacity ease-in duration-200", "opacity-100", "opacity-0"}
+    )
+    |> JS.hide(
+      to: "#manual-panel-sheet",
+      transition:
+        {"transition-transform ease-in duration-200", "translate-x-0", "translate-x-full"},
+      time: 200
+    )
+    |> JS.hide(to: "#manual-panel", transition: {"duration-200", "", ""}, time: 200)
+    |> JS.remove_class("overflow-hidden", to: "body")
+    |> JS.pop_focus()
   end
 
   @impl true
