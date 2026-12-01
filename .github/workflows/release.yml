@@ -140,6 +140,7 @@ jobs:
             --set app.database.hostname="\$DB_HOST" \\
             --set app.database.username=cluebert_rw \\
             --set app.database.password="\$CLUEBERT_RW_PASSWORD" \\
+            --set app.hostAuth.password="\$CLUEBERT_HOST_PASSWORD" \\
             --timeout 12m -n cluebert
           \`\`\`
 

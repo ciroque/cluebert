@@ -94,3 +94,9 @@ app:
     username: ""
     password: ""
   poolSize: 10
+  # The shared username and password for the host's pages: New game, Boards
+  # and the host screen (ADR 13). The password is required and must be at
+  # least 12 characters. The player screen and the manual stay open.
+  hostAuth:
+    username: host
+    password: ""
