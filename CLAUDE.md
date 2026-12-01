@@ -38,9 +38,10 @@ invariant and runs randomized action sequences against all of them. Do not
 put rules anywhere else (ADR 1). If a rule changes, update the moduledoc, the
 tests and the relevant ADR together.
 
-The host manual at `/manual` (`lib/cluebert_web/live/manual_live.ex`)
-explains the rules and every screen in plain language. Update it in the same
-PR as any change to a rule, a screen or a host-facing behavior.
+The host manual (`lib/cluebert_web/components/manual_components.ex`, shown
+at `/manual` and in the host screen's Manual panel) explains the rules and
+every screen in plain language. Update it in the same PR as any change to a
+rule, a screen or a host-facing behavior.
 
 ## Build plan
 
