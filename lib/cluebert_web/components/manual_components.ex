@@ -371,7 +371,7 @@ defmodule CluebertWeb.ManualComponents do
         <li>
           <strong>Recently deleted:</strong>
           a deleted board isn't gone yet. It stays under <strong>Recently deleted</strong>
-          for 30 days, where you can restore it to its collection or delete it for good.
+          for 90 days, where you can restore it to its collection or delete it for good.
           If the collection has a new board with the same name by then, rename or delete
           that one first.
         </li>

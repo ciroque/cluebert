@@ -19,7 +19,7 @@ defmodule Cluebert.Boards do
   alias Cluebert.Boards.{Board, Category, Clue, Collection}
 
   @default_collection "General"
-  @retention_days 30
+  @retention_days 90
 
   @doc "The collection boards go into when none is given."
   @spec default_collection_name() :: String.t()

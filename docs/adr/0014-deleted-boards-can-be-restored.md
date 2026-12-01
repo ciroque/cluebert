@@ -1,4 +1,4 @@
-# 14. Deleted boards can be restored for 30 days
+# 14. Deleted boards can be restored for 90 days
 
 Date: 2026-12-01
 
@@ -39,7 +39,7 @@ backup.
   message, if the collection now has a board with the same name.
 - Importing with *Replace* deletes the old board this way too, so its
   previous version can be restored.
-- **Purging.** Boards deleted more than 30 days ago are deleted for good,
+- **Purging.** Boards deleted more than 90 days ago are deleted for good,
   with their categories and clues, by `Cluebert.Boards.Purger`. It runs a
   minute after the app starts and then every six hours. The app has one pod
   (ADR 11), so it runs in one place, and running twice would be harmless.
@@ -53,7 +53,7 @@ far more UI.
 
 ## Consequences
 
-- A deleted or replaced board can be restored for 30 days, by anyone with
+- A deleted or replaced board can be restored for 90 days, by anyone with
   the password.
 - A deleted board still takes space until it is purged. Boards are small.
 - Every new query for boards must start from the boards that aren't deleted.

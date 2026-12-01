@@ -8,7 +8,7 @@ Accepted. Partly supersedes ADR 6: boards are no longer defined only through
 seeds. Implemented: collections and JSON import (PR #10), managing
 collections and boards (PR #11), the board editor (PR #12), and the import
 page (PR #13). Deleting boards amended by ADR 14: deleted boards can be
-restored for 30 days.
+restored for 90 days.
 
 ## Context
 
