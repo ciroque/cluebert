@@ -31,7 +31,8 @@ add a second number to keep track of.
 **A release is a pushed tag `vX.Y.Z` on main.** To release:
 
 1. In a PR, set the new version in `mix.exs` and both fields of
-   `Chart.yaml`, and merge it.
+   `Chart.yaml`, and merge it. `mix cluebert.version patch` (or `minor`,
+   `major`, or `X.Y.Z`) changes all three at once.
 2. Tag the merge commit on main and push the tag:
    `git tag -a v1.2.3 -m "Cluebert 1.2.3" && git push origin v1.2.3`.
 

@@ -65,7 +65,7 @@ jobs:
           app_version=$(sed -n 's/^appVersion: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' charts/cluebert/Chart.yaml)
           for pair in "mix.exs version:$mix_version" "Chart.yaml version:$chart_version" "Chart.yaml appVersion:$app_version"; do
             if [ "${pair##*:}" != "$version" ]; then
-              echo "::error::$TAG needs ${pair%%:*} $version, but it is ${pair##*:}. Bump the version in a PR, merge it, then tag."
+              echo "::error::$TAG needs ${pair%%:*} $version, but it is ${pair##*:}. Bump the version in a PR (mix cluebert.version $version), merge it, then tag."
               exit 1
             fi
           done
