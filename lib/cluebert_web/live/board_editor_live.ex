@@ -391,9 +391,8 @@ defmodule CluebertWeb.BoardEditorLive do
   ## Helpers
 
   defp load_board(id) do
-    with {id, ""} <- Integer.parse(id) do
-      {:ok, Boards.get_board_for_editing!(id)}
-    else
+    case Integer.parse(id) do
+      {id, ""} -> {:ok, Boards.get_board_for_editing!(id)}
       _ -> :error
     end
   rescue
@@ -458,12 +457,14 @@ defmodule CluebertWeb.BoardEditorLive do
   end
 
   defp find_clue(socket, id) do
-    with {id, ""} <- Integer.parse(to_string(id)) do
-      socket.assigns.board.categories
-      |> Enum.flat_map(& &1.clues)
-      |> Enum.find(&(&1.id == id))
-    else
-      _ -> nil
+    case Integer.parse(to_string(id)) do
+      {id, ""} ->
+        socket.assigns.board.categories
+        |> Enum.flat_map(& &1.clues)
+        |> Enum.find(&(&1.id == id))
+
+      _ ->
+        nil
     end
   end
 
