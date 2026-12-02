@@ -293,6 +293,32 @@ defmodule Cluebert.Boards do
     Repo.one!(query)
   end
 
+  @doc """
+  Boards to export (ADR 16), with their collection, categories and clues
+  loaded in position order, sorted by collection and then board name.
+
+  Options: `board_id` for one board, `collection_id` for one collection's
+  boards; neither for every board. Deleted boards are never included.
+  """
+  @spec list_boards_for_export(keyword()) :: [Board.t()]
+  def list_boards_for_export(opts \\ []) do
+    query =
+      from b in live_boards(),
+        join: col in assoc(b, :collection),
+        left_join: c in assoc(b, :categories),
+        left_join: cl in assoc(c, :clues),
+        order_by: [asc: col.name, asc: b.name, asc: c.position, asc: cl.position],
+        preload: [collection: col, categories: {c, clues: cl}]
+
+    query =
+      Enum.reduce(opts, query, fn
+        {:board_id, id}, q -> where(q, [b], b.id == ^id)
+        {:collection_id, id}, q -> where(q, [b], b.collection_id == ^id)
+      end)
+
+    Repo.all(query)
+  end
+
   ## The board editor: categories and clues
 
   @doc """

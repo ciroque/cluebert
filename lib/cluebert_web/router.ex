@@ -29,6 +29,11 @@ defmodule CluebertWeb.Router do
       live "/boards/:id", BoardEditorLive
       live "/games/:id/host", HostLive
     end
+
+    # Board downloads (ADR 16). Under /export, so /boards/:id can't match.
+    get "/export/boards", BoardExportController, :all
+    get "/export/boards/:id", BoardExportController, :board
+    get "/export/collections/:id", BoardExportController, :collection
   end
 
   # Open to anyone: the player screen, so a TV needs no password, and the

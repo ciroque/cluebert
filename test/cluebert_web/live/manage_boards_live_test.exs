@@ -187,4 +187,24 @@ defmodule CluebertWeb.ManageBoardsLiveTest do
       refute has_element?(view, "#deleted-count")
     end
   end
+
+  describe "export (ADR 16)" do
+    test "links to downloads for every board, each collection and each board", %{conn: conn} do
+      collection = DataCase.unique_collection()
+      board = board(collection, "Plants", [clue()])
+      empty = DataCase.unique_collection()
+
+      {:ok, view, _html} = live(conn, ~p"/boards")
+
+      assert has_element?(view, ~s(#export-all[href="/export/boards"][download]))
+
+      assert has_element?(
+               view,
+               ~s(#export-collection-#{collection.id}[href="/export/collections/#{collection.id}"])
+             )
+
+      assert has_element?(view, ~s(#export-board-#{board.id}[href="/export/boards/#{board.id}"]))
+      refute has_element?(view, "#export-collection-#{empty.id}")
+    end
+  end
 end

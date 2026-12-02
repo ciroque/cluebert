@@ -76,6 +76,22 @@ collection and board names.
 - In the app: `/boards/import` (Boards → Import JSON). Paste JSON or choose
   `.json` files, with an option to replace existing boards.
 
+## Exporting
+
+Boards download in this format (ADR 16), from the app, behind the host
+password:
+
+- **Export all** on the Boards page (`/export/boards`): every board, as a
+  list. A backup of the board library.
+- The download button on a collection (`/export/collections/:id`): its
+  boards, as a list.
+- The download button on a board, or **Export JSON** in the board editor
+  (`/export/boards/:id`): one board, as an object.
+
+Exports write every field, including each clue's `value`, so a file
+imports back as the same boards. Import it with replace to restore or
+update boards that still exist.
+
 ## Errors
 
 Errors name the board by its position in the file (starting at 1), and the
