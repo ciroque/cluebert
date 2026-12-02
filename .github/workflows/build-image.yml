@@ -1,6 +1,6 @@
 # Builds the release image and pushes it to GitHub Container Registry.
 #
-# A merged PR into main, or a manual run, builds an image tagged `latest`,
+# A push to main (a merged PR), or a manual run, builds an image tagged `latest`,
 # the run number and the commit SHA. The Release workflow calls this one for
 # a version tag such as v1.2.3: that image is tagged `1.2.3`, `1.2` and the
 # commit SHA, not `latest` (ADR 12). A prerelease such as v1.2.3-rc.1 is
@@ -15,9 +15,10 @@
 name: Build image
 
 on:
-  pull_request:
-    types:
-      - closed
+  # A push to main, not a closed pull_request: runs from pull_request events
+  # get a cache token for the PR's merge ref, which can't write the cache
+  # once the PR is merged.
+  push:
     branches:
       - main
   workflow_dispatch:
@@ -35,8 +36,6 @@ jobs:
   build_image:
     name: Build and push image
     runs-on: ubuntu-latest
-    # Merged PRs, manual runs and releases; not PRs closed without merging.
-    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     permissions:
       contents: read
       packages: write
@@ -82,7 +81,8 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # A failed cache write costs the next build time, not this one.
+          cache-to: type=gha,mode=max,ignore-error=true
 
       - name: Summary
         env:
