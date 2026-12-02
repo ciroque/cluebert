@@ -18,9 +18,8 @@ the cluster's load balancer (Traefik's Service, `externalTrafficPolicy:
 Cluster`) replaces the client's address with a cluster-internal one before
 the request reaches Traefik. Traefik's access log shows every request to
 Cluebert coming from the same address, and the `X-Forwarded-For` it adds
-is that same address. A
-per-address limit would be one limit for everyone, and a stranger could use
-it to lock the hosts out.
+is that same address. A per-address limit would be one limit for everyone,
+and a stranger could use it to lock the hosts out.
 
 Preserving client addresses means changing the cluster's load balancer
 (`externalTrafficPolicy: Local`, or the PROXY protocol between it and
