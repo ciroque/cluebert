@@ -47,7 +47,7 @@ jobs:
           echo "Chart.yaml version:     $chart_version"
           echo "Chart.yaml appVersion:  $app_version"
           if [ -z "$mix_version" ] || [ "$mix_version" != "$chart_version" ] || [ "$mix_version" != "$app_version" ]; then
-            echo "::error::mix.exs version, Chart.yaml version and appVersion must be the same (ADR 12)."
+            echo "::error::mix.exs version, Chart.yaml version and appVersion must be the same (ADR 12). Set them with mix cluebert.version X.Y.Z."
             exit 1
           fi
 

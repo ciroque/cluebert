@@ -86,7 +86,8 @@ One small PR per step, each independently reviewable.
 
 Steps 1–9 are done. Deployment is described in `charts/cluebert/README.md`.
 CI runs on every PR. Releases are tags `vX.Y.Z` on main, after a PR that
-bumps the version in `mix.exs` and `Chart.yaml` (ADR 12).
+bumps the version in `mix.exs` and `Chart.yaml` with `mix cluebert.version`
+(ADR 12).
 
 5. **Collections and JSON import** (ADR 9). `Collection` schema; boards are
    unique by name within a collection, defaulting to "General".
