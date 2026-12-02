@@ -9,6 +9,10 @@
 # The digest is written to the run's summary and is this workflow's output:
 # deploy by digest (see charts/cluebert/README.md).
 #
+# The pushed image is scanned with Trivy for known vulnerabilities with a
+# fix available. Findings go to the repository's Security tab (Code
+# scanning); they don't fail the build.
+#
 # Runtime secrets (SECRET_KEY_BASE, database credentials) are never passed
 # to the build. They belong to the Helm release, not the image.
 
@@ -39,6 +43,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # Trivy's findings, to the Security tab.
+      security-events: write
     outputs:
       digest: ${{ steps.build.outputs.digest }}
 
@@ -83,6 +89,26 @@ jobs:
           cache-from: type=gha
           # A failed cache write costs the next build time, not this one.
           cache-to: type=gha,mode=max,ignore-error=true
+
+      # Pinned to a commit: trivy-action's tags were hijacked in March 2026
+      # (CVE-2026-33634). v0.36.0 is an immutable release.
+      - name: Scan image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        continue-on-error: true
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}
+          version: v0.76.2
+          format: sarif
+          output: trivy-results.sarif
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH,MEDIUM
+
+      - name: Upload scan to the Security tab
+        uses: github/codeql-action/upload-sarif@v4
+        continue-on-error: true
+        with:
+          sarif_file: trivy-results.sarif
+          category: image
 
       - name: Summary
         env:
