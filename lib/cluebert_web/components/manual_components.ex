@@ -361,12 +361,19 @@ defmodule CluebertWeb.ManualComponents do
         <li>
           <strong>Collections:</strong>
           create, rename and delete them. A collection can only be deleted when it has no
-          boards.
+          boards. Deleting it also deletes, for good, any of its boards in Recently deleted.
         </li>
         <li>
           <strong>Boards:</strong>
           add, rename, move to another collection, and delete them. Board names must be
           different within a collection.
+        </li>
+        <li>
+          <strong>Recently deleted:</strong>
+          a deleted board isn't gone yet. It stays under <strong>Recently deleted</strong>
+          for 90 days, where you can restore it to its collection or delete it for good.
+          If the collection has a new board with the same name by then, rename or delete
+          that one first.
         </li>
         <li>
           <strong>Board editor:</strong>
@@ -377,8 +384,9 @@ defmodule CluebertWeb.ManualComponents do
           <strong>Import JSON:</strong>
           add boards from files or pasted JSON. Tick
           <em>Replace boards that already exist in their collection</em>
-          to update boards you imported before. Without it, a board with the same name
-          stops the import, and nothing in the file is imported.
+          to update boards you imported before; the old versions go to Recently deleted.
+          Without it, a board with the same name stops the import, and nothing in the file
+          is imported.
         </li>
       </ul>
       <p>

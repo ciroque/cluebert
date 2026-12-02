@@ -10,6 +10,8 @@ defmodule Cluebert.Application do
     children = [
       CluebertWeb.Telemetry,
       Cluebert.Repo,
+      # Purges boards deleted long enough ago (ADR 14).
+      Cluebert.Boards.Purger,
       {DNSCluster, query: Application.get_env(:cluebert, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Cluebert.PubSub},
       {Registry, keys: :unique, name: Cluebert.GameRegistry},

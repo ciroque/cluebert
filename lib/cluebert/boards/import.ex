@@ -6,7 +6,8 @@ defmodule Cluebert.Boards.Import do
   A file holds one board object or a list of them. The whole file is
   imported in one transaction: every board in it, or none. A board whose
   name already exists in its collection is an error unless `replace: true`
-  is given, in which case the old board is deleted and the new one created.
+  is given, in which case the old board is deleted, so it can still be
+  restored (ADR 14), and the new one created.
   Running games keep their own copy of a board (ADR 5), so replacing a board
   never affects them.
 
@@ -198,12 +199,13 @@ defmodule Cluebert.Boards.Import do
   defp import_one(entry, replace?) do
     {:ok, collection} = Boards.get_or_create_collection(entry.collection)
     name = normalized_name(entry.attrs)
-    existing = name && Repo.get_by(Board, collection_id: collection.id, name: name)
+    existing = name && Boards.get_board_by_name(collection, name)
 
     if existing && not replace? do
       {:error, {:already_exists, entry.index, collection.name, name}}
     else
-      if existing, do: Repo.delete!(existing)
+      # The replaced board goes to the recently deleted boards (ADR 14).
+      if existing, do: {:ok, _} = Boards.delete_board(existing)
 
       case Boards.create_board(collection, entry.attrs) do
         {:ok, board} ->

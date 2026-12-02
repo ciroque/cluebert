@@ -64,8 +64,9 @@ collection and board names.
   is imported.
 - **Existing boards.** Importing a board whose name already exists in its
   collection fails, unless the import is run with replace. Replace deletes
-  the old board and creates the new one. Games already running keep the old
-  version (ADR 5).
+  the old board, which can still be restored from Recently deleted (ADR 14),
+  and creates the new one. Games already running keep the old version
+  (ADR 5).
 
 ## Importing
 

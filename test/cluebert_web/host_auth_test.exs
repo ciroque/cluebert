@@ -3,7 +3,14 @@ defmodule CluebertWeb.HostAuthTest do
 
   alias CluebertWeb.HostAuth
 
-  @host_pages ["/", "/boards", "/boards/import", "/boards/1", "/games/abc/host"]
+  @host_pages [
+    "/",
+    "/boards",
+    "/boards/import",
+    "/boards/deleted",
+    "/boards/1",
+    "/games/abc/host"
+  ]
 
   describe "the host's pages" do
     @describetag host_auth: false

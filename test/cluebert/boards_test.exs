@@ -141,12 +141,100 @@ defmodule Cluebert.BoardsTest do
       assert "has already been taken in this collection" in errors_on(changeset).name
     end
 
-    test "delete removes the board with its categories and clues", %{collection: collection} do
+    test "delete hides the board but keeps its categories and clues", %{collection: collection} do
       {:ok, board} = Boards.create_board(collection, board_attrs())
 
       assert {:ok, _} = Boards.delete_board(board)
       assert_raise Ecto.NoResultsError, fn -> Boards.get_board!(board.id) end
-      assert Repo.aggregate(Category, :count) == 0
+      assert_raise Ecto.NoResultsError, fn -> Boards.get_board_summary!(board.id) end
+      refute Enum.any?(Boards.list_boards(), &(&1.id == board.id))
+      assert Repo.aggregate(Category, :count) > 0
+    end
+  end
+
+  describe "deleted boards (ADR 14)" do
+    setup %{collection: collection} do
+      {:ok, board} = Boards.create_board(collection, board_attrs())
+      {:ok, deleted} = Boards.delete_board(board)
+      %{board: board, deleted: deleted}
+    end
+
+    defp deleted_ago(board, days) do
+      at = DateTime.add(DateTime.utc_now(:second), -days, :day)
+      Repo.update_all(from(b in Board, where: b.id == ^board.id), set: [deleted_at: at])
+    end
+
+    test "are listed with their collection, newest first", %{collection: collection} do
+      {:ok, second} = Boards.create_board(collection, board_attrs())
+      {:ok, _} = Boards.delete_board(second)
+      deleted_ago(second, -1)
+
+      ids = Enum.map(Boards.list_deleted_boards(), & &1.id)
+      assert [first_id | _] = ids
+      assert first_id == second.id
+      assert %{collection: %Collection{}} = Boards.get_deleted_board!(second.id)
+    end
+
+    test "aren't in collections, lists or games", %{board: board, collection: collection} do
+      [listed] = Enum.filter(Boards.list_collections_with_boards(), &(&1.name == collection.name))
+      assert listed.boards == []
+      refute Enum.any?(Boards.list_boards(), &(&1.id == board.id))
+      assert Boards.get_board_by_name(collection, board.name) == nil
+    end
+
+    test "can be restored", %{board: board, deleted: deleted} do
+      assert {:ok, restored} = Boards.restore_board(deleted)
+      assert restored.deleted_at == nil
+      assert Boards.get_board!(board.id).name == board.name
+      assert_raise Ecto.NoResultsError, fn -> Boards.get_deleted_board!(board.id) end
+    end
+
+    test "don't block a new board with the same name, which then blocks restoring", %{
+      board: board,
+      deleted: deleted,
+      collection: collection
+    } do
+      assert {:ok, _} = Boards.create_board(collection, board_attrs(%{name: board.name}))
+
+      assert {:error, changeset} = Boards.restore_board(deleted)
+      assert "has already been taken in this collection" in errors_on(changeset).name
+    end
+
+    test "can be deleted for good, with their categories and clues", %{deleted: deleted} do
+      assert {:ok, _} = Boards.delete_board_forever(deleted)
+      assert_raise Ecto.NoResultsError, fn -> Boards.get_deleted_board!(deleted.id) end
+      assert Repo.aggregate(from(c in Category, where: c.board_id == ^deleted.id), :count) == 0
+    end
+
+    test "only deleted boards can be deleted for good", %{collection: collection} do
+      {:ok, live} = Boards.create_board(collection, board_attrs())
+      assert_raise FunctionClauseError, fn -> Boards.delete_board_forever(live) end
+    end
+
+    test "are purged once older than the retention period", %{deleted: recent, collection: c} do
+      {:ok, old} = Boards.create_board(c, board_attrs())
+      {:ok, _} = Boards.delete_board(old)
+      deleted_ago(old, Boards.deleted_board_retention_days() + 1)
+      {:ok, live} = Boards.create_board(c, board_attrs())
+
+      assert Boards.purge_deleted_boards() >= 1
+
+      assert_raise Ecto.NoResultsError, fn -> Boards.get_deleted_board!(old.id) end
+      assert Boards.get_deleted_board!(recent.id)
+      assert Boards.get_board!(live.id)
+    end
+
+    test "go with their collection when it is deleted", %{deleted: deleted, collection: c} do
+      assert {:ok, _} = Boards.delete_collection(c)
+      assert_raise Ecto.NoResultsError, fn -> Boards.get_deleted_board!(deleted.id) end
+    end
+
+    test "don't let a collection with other boards be deleted", %{deleted: deleted, collection: c} do
+      {:ok, _} = Boards.create_board(c, board_attrs())
+
+      assert {:error, changeset} = Boards.delete_collection(c)
+      assert errors_on(changeset).boards != []
+      assert Boards.get_deleted_board!(deleted.id)
     end
   end
 
@@ -433,7 +521,7 @@ defmodule Cluebert.BoardsTest do
         end)
 
       assert output =~ ~s(Seeded "Sampler" in "General")
-      assert [board] = Board |> Repo.all() |> Repo.preload(:collection)
+      assert [board] = Boards.list_boards()
       assert board.collection.name == Boards.default_collection_name()
       board = Boards.get_board!(board.id)
 
