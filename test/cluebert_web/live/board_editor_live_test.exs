@@ -57,6 +57,15 @@ defmodule CluebertWeb.BoardEditorLiveTest do
       refute has_element?(view, "#not-playable")
     end
 
+    test "links to the board's JSON download", %{conn: conn} = ctx do
+      view = open(conn, ctx.board)
+
+      assert has_element?(
+               view,
+               ~s(#export-board[href="/export/boards/#{ctx.board.id}"][download])
+             )
+    end
+
     test "disables moves at the ends", %{conn: conn} = ctx do
       view = open(conn, ctx.board)
 

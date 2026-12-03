@@ -57,6 +57,9 @@ defmodule CluebertWeb.BoardEditorLive do
           </span>
         </:subtitle>
         <:actions>
+          <.button id="export-board" href={~p"/export/boards/#{@board.id}"} download>
+            <.icon name="hero-arrow-down-tray" class="size-4" /> Export JSON
+          </.button>
           <.button id="new-category" variant="primary" phx-click="new_category">
             <.icon name="hero-plus" class="size-4" /> Add category
           </.button>

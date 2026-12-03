@@ -388,6 +388,14 @@ defmodule CluebertWeb.ManualComponents do
           Without it, a board with the same name stops the import, and nothing in the file
           is imported.
         </li>
+        <li>
+          <strong>Export:</strong>
+          download boards as JSON, in the same format Import reads. <strong>Export all</strong>
+          saves every board in one file, which is a good backup. The download button on a
+          collection or a board saves just that one, and so does <strong>Export JSON</strong>
+          in the board editor. Edit the file and import it back with Replace, or import it
+          into another Cluebert.
+        </li>
       </ul>
       <p>
         Changes to a board don't affect a game already being played with it. The game

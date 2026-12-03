@@ -49,6 +49,14 @@ defmodule CluebertWeb.ManageBoardsLive do
           <.button id="import-boards" navigate={~p"/boards/import"}>
             <.icon name="hero-arrow-up-tray" class="size-4" /> Import JSON
           </.button>
+          <.button
+            :if={Enum.any?(@collections, &(&1.boards != []))}
+            id="export-all"
+            href={~p"/export/boards"}
+            download
+          >
+            <.icon name="hero-arrow-down-tray" class="size-4" /> Export all
+          </.button>
           <.button id="new-collection" variant="primary" phx-click="new_collection">
             <.icon name="hero-plus" class="size-4" /> New collection
           </.button>
@@ -83,6 +91,13 @@ defmodule CluebertWeb.ManageBoardsLive do
                 label="Add board"
                 phx-click="new_board"
                 phx-value-collection={collection.id}
+              />
+              <.icon_link
+                :if={collection.boards != []}
+                id={"export-collection-#{collection.id}"}
+                icon="hero-arrow-down-tray"
+                label="Export as JSON"
+                href={~p"/export/collections/#{collection.id}"}
               />
               <.icon_button
                 id={"rename-collection-#{collection.id}"}
@@ -161,6 +176,12 @@ defmodule CluebertWeb.ManageBoardsLive do
                     </option>
                   </select>
                 </form>
+                <.icon_link
+                  id={"export-board-#{board.id}"}
+                  icon="hero-arrow-down-tray"
+                  label="Export as JSON"
+                  href={~p"/export/boards/#{board.id}"}
+                />
                 <.icon_button
                   id={"rename-board-#{board.id}"}
                   icon="hero-pencil-square"
@@ -251,6 +272,27 @@ defmodule CluebertWeb.ManageBoardsLive do
     >
       <.icon name={@icon} class="size-5" />
     </button>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :icon, :string, required: true
+  attr :label, :string, required: true
+  attr :href, :string, required: true
+
+  # A download link styled like icon_button/1.
+  defp icon_link(assigns) do
+    ~H"""
+    <a
+      id={@id}
+      href={@href}
+      download
+      aria-label={@label}
+      title={@label}
+      class="rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+    >
+      <.icon name={@icon} class="size-5" />
+    </a>
     """
   end
 

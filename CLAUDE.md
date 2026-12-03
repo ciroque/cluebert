@@ -28,6 +28,7 @@ the relevant ones before changing behavior, and link to them from PRs.
 | [0013](docs/adr/0013-a-shared-password-for-the-host-pages.md) | A shared password for the host's pages | Accepted, implemented; amended by ADR 15 |
 | [0014](docs/adr/0014-deleted-boards-can-be-restored.md) | Deleted boards can be restored for 90 days | Accepted, implemented |
 | [0015](docs/adr/0015-wrong-passwords-are-limited-for-everyone-at-once.md) | Wrong passwords are limited for everyone at once | Accepted, implemented |
+| [0016](docs/adr/0016-boards-can-be-exported-as-json.md) | Boards can be exported as JSON | Accepted, implemented |
 
 If a change would contradict an ADR, stop and say so instead of working around
 it. New decisions get a new ADR (Nygard format: Status, Context, Decision,
@@ -101,7 +102,7 @@ bumps the version in `mix.exs` and `Chart.yaml` with `mix cluebert.version`
    - 6b. `/boards/:id`: the board editor. Add, edit, delete and reorder
      (up/down buttons) categories and clues.
    - 6c. `/boards/import`: paste or upload JSON, with an option to replace
-     existing boards. No export.
+     existing boards. No export (added later by ADR 16).
 7. **Polish and cleanup.** Stop finished games an hour after they end
    (later than the team carry-over and player-screen hand-off need).
    Pre-select a different board than the one just played, add a
