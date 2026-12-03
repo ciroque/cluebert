@@ -1,0 +1,27 @@
+# Weekly update PRs for Hex packages and GitHub Actions. CI runs on each.
+#
+# Not the Dockerfile: its base images are set through ARGs (Elixir, OTP and
+# Alpine versions), and Alpine is pinned to 3.23.5 on purpose until OTP 29.1
+# (see the Dockerfile). Those are updated by hand.
+version: 2
+updates:
+  - package-ecosystem: mix
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # One PR for all patch and minor updates; majors get their own.
+      hex:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "ci(deps)"
