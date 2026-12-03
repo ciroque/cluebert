@@ -5,6 +5,10 @@ defmodule Cluebert.Release do
 
       bin/cluebert eval "Cluebert.Release.migrate()"
       bin/cluebert eval "Cluebert.Release.seed()"
+
+  `games_in_progress/0` asks the running app instead, so it needs `rpc`:
+
+      bin/cluebert rpc "IO.puts(Cluebert.Release.games_in_progress())"
   """
   @app :cluebert
 
@@ -30,6 +34,20 @@ defmodule Cluebert.Release do
 
     {:ok, _, _} = Ecto.Migrator.with_repo(Cluebert.Repo, fn _repo -> Code.eval_file(seeds) end)
     :ok
+  end
+
+  @doc """
+  How many games are being played: started and not yet over. Restarting or
+  upgrading the app ends them (ADR 4), so check this before a deploy.
+  Finished games, kept for an hour after they end, don't count.
+  """
+  @spec games_in_progress() :: non_neg_integer()
+  def games_in_progress do
+    Cluebert.GameRegistry
+    |> Registry.select([{{:"$1", :_, :_}, [], [:"$1"]}])
+    |> Enum.count(fn id ->
+      match?({:ok, %{game: %{phase: phase}}} when phase != :done, Cluebert.GameServer.get(id))
+    end)
   end
 
   defp repos, do: Application.fetch_env!(@app, :ecto_repos)
