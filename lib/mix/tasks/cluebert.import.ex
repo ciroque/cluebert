@@ -42,11 +42,7 @@ defmodule Mix.Tasks.Cluebert.Import do
   defp import_file(path, opts) do
     with {:ok, json} <- read(path),
          {:ok, imported} <- Import.import_json(json, replace: Keyword.get(opts, :replace, false)) do
-      for %{board: board, collection: collection, replaced?: replaced?} <- imported do
-        verb = if replaced?, do: "Replaced", else: "Imported"
-        Mix.shell().info("#{verb} \"#{board.name}\" in \"#{collection}\" (#{path})")
-      end
-
+      Enum.each(imported, &report(&1, path))
       true
     else
       {:error, {:file, reason}} ->
@@ -57,6 +53,11 @@ defmodule Mix.Tasks.Cluebert.Import do
         Mix.shell().error("#{path}:\n" <> indent(Import.format_error(error)))
         false
     end
+  end
+
+  defp report(%{board: board, collection: collection, replaced?: replaced?}, path) do
+    verb = if replaced?, do: "Replaced", else: "Imported"
+    Mix.shell().info("#{verb} \"#{board.name}\" in \"#{collection}\" (#{path})")
   end
 
   defp read(path) do

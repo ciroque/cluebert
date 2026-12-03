@@ -35,3 +35,6 @@ cluebert-*.tar
 npm-debug.log
 /assets/node_modules/
 
+
+# Dialyzer PLTs (mix dialyzer)
+/priv/plts/
