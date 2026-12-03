@@ -16,6 +16,8 @@ defmodule Cluebert.Application do
       {Phoenix.PubSub, name: Cluebert.PubSub},
       {Registry, keys: :unique, name: Cluebert.GameRegistry},
       {DynamicSupervisor, name: Cluebert.GameSupervisor, strategy: :one_for_one},
+      # Limits wrong host passwords (ADR 15).
+      CluebertWeb.HostAuth.Throttle,
       CluebertWeb.Endpoint
     ]
 

@@ -4,8 +4,8 @@ Date: 2026-12-01
 
 ## Status
 
-Accepted. Amends ADR 10. Implemented in `CluebertWeb.HostAuth` and the
-router.
+Accepted. Amends ADR 10. Amended by ADR 15 (limiting wrong passwords).
+Implemented in `CluebertWeb.HostAuth` and the router.
 
 ## Context
 
@@ -60,8 +60,9 @@ There are still no accounts, and nothing about people is stored (ADR 10).
 - Anyone with the password and a game's host address can judge that game.
 - Changing the password is a `helm upgrade`, and everyone needs the new one.
   There is no way to remove one person's access alone.
-- Basic auth has no rate limiting. The password must be long and random,
-  which the 12-character minimum encourages but can't guarantee.
+- Basic auth has no rate limiting of its own. ADR 15 adds a limit. The
+  password must still be long and random, which the 12-character minimum
+  encourages but can't guarantee.
 - Moving to accounts later keeps the `live_session` split: its `on_mount`
   check becomes "signed in", and the test helper that adds credentials
   becomes one that signs in. The plug, two environment variables and two

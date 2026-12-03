@@ -11,7 +11,12 @@ defmodule CluebertWeb.HostAuth do
   websocket, without the HTTP requests the plug sees.
 
   The session holds a fingerprint of the credentials, not a flag, so
-  changing the password locks out browsers that knew the old one.
+  changing the password locks out browsers that knew the old one. A browser
+  whose session has the current fingerprint isn't asked again.
+
+  Wrong passwords are limited by `CluebertWeb.HostAuth.Throttle` (ADR 15):
+  past the limit, the plug answers 429 without checking any password, until
+  the minute ends. Browsers already signed in carry on as before.
 
   Credentials come from `config :cluebert, :host_auth, username: ...,
   password: ...`, set from `HOST_AUTH_USERNAME` and `HOST_AUTH_PASSWORD` in
@@ -21,6 +26,8 @@ defmodule CluebertWeb.HostAuth do
 
   import Plug.Conn
 
+  alias CluebertWeb.HostAuth.Throttle
+
   @session_key "host_auth"
   @realm "Cluebert host"
 
@@ -29,15 +36,40 @@ defmodule CluebertWeb.HostAuth do
 
   @impl Plug
   def call(conn, _opts) do
-    with {username, password} <- Plug.BasicAuth.parse_basic_auth(conn),
-         true <- valid?(username, password) do
-      put_session(conn, @session_key, fingerprint())
+    if signed_in?(get_session(conn, @session_key)) do
+      conn
     else
-      _ ->
+      check_credentials(conn)
+    end
+  end
+
+  defp check_credentials(conn) do
+    with :ok <- Throttle.check(),
+         {username, password} <- Plug.BasicAuth.parse_basic_auth(conn) do
+      if valid?(username, password) do
+        put_session(conn, @session_key, fingerprint())
+      else
+        Throttle.record_failure()
+        ask_for_credentials(conn)
+      end
+    else
+      # No credentials yet: the browser asks for them. Not a wrong password.
+      :error ->
+        ask_for_credentials(conn)
+
+      {:throttled, retry_after} ->
         conn
-        |> Plug.BasicAuth.request_basic_auth(realm: @realm)
+        |> put_resp_header("retry-after", Integer.to_string(retry_after))
+        |> put_resp_content_type("text/plain")
+        |> send_resp(429, "Too many wrong passwords. Try again in a minute.")
         |> halt()
     end
+  end
+
+  defp ask_for_credentials(conn) do
+    conn
+    |> Plug.BasicAuth.request_basic_auth(realm: @realm)
+    |> halt()
   end
 
   @doc """
@@ -47,12 +79,17 @@ defmodule CluebertWeb.HostAuth do
   asks for them.
   """
   def on_mount(:require_host, _params, session, socket) do
-    if Plug.Crypto.secure_compare(Map.get(session, @session_key, ""), fingerprint()) do
+    if signed_in?(Map.get(session, @session_key)) do
       {:cont, socket}
     else
       {:halt, Phoenix.LiveView.redirect(socket, to: "/")}
     end
   end
+
+  defp signed_in?(session_fingerprint) when is_binary(session_fingerprint),
+    do: Plug.Crypto.secure_compare(session_fingerprint, fingerprint())
+
+  defp signed_in?(_), do: false
 
   defp valid?(username, password) do
     expected = credentials()
