@@ -439,7 +439,9 @@ defmodule CluebertWeb.ManualComponents do
           Your browser remembers them until you close it. The player screen and this manual
           don't ask, so a TV can show the board without them. Everyone with the password
           shares the same boards, and can judge a game if they have its host screen's
-          address, so keep that address to yourself.
+          address, so keep that address to yourself. After many wrong passwords in a
+          minute, Cluebert stops accepting the password until the minute is over;
+          anyone already signed in carries on as normal.
         </li>
         <li>
           <strong>Team names are not stored.</strong>

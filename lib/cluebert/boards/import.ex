@@ -228,14 +228,18 @@ defmodule Cluebert.Boards.Import do
   @labels %{categories: "category", clues: "clue"}
 
   defp flatten(errors, path) do
-    Enum.flat_map(errors, fn {field, value} ->
-      if Map.has_key?(@labels, field) and Enum.all?(value, &is_map/1) do
-        value
-        |> Enum.with_index(1)
-        |> Enum.flat_map(fn {child, i} -> flatten(child, path ++ ["#{@labels[field]} #{i}"]) end)
-      else
-        Enum.map(value, &"#{Enum.join(path, ", ")}: #{field} #{&1}")
-      end
-    end)
+    Enum.flat_map(errors, fn {field, value} -> flatten_field(field, value, path) end)
+  end
+
+  # Nested errors (a category's, a clue's) are numbered and flattened in
+  # turn; anything else is a message for this path.
+  defp flatten_field(field, value, path) do
+    if Map.has_key?(@labels, field) and Enum.all?(value, &is_map/1) do
+      value
+      |> Enum.with_index(1)
+      |> Enum.flat_map(fn {child, i} -> flatten(child, path ++ ["#{@labels[field]} #{i}"]) end)
+    else
+      Enum.map(value, &"#{Enum.join(path, ", ")}: #{field} #{&1}")
+    end
   end
 end

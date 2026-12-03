@@ -52,6 +52,46 @@ upgrade between game sessions. Boards are in Postgres and are kept.
    otherwise. To change it, `helm upgrade` with the new one: browsers that
    knew the old one are asked again.
 
+## Making a release
+
+Releases are tags `vX.Y.Z` on main (ADR 12). The version is kept in
+`mix.exs` and `Chart.yaml`, and `mix cluebert.version` sets all three
+fields at once:
+
+```bash
+git switch main && git pull
+git switch -c chore/release-1.2.3
+mix cluebert.version minor            # or patch, major, or 1.2.3
+git commit -am "chore(release): 1.2.3"
+git push -u origin chore/release-1.2.3
+gh pr create --fill                   # and merge it
+```
+
+Then tag **main**, not the branch: PRs are squash-merged, so the
+branch's commit never reaches main, and the release refuses a tag that
+isn't on it.
+
+```bash
+git fetch origin main
+git tag -a v1.2.3 -m "v1.2.3" origin/main
+git push origin v1.2.3                # this tag only, not --tags
+```
+
+The *Release* workflow checks the tag, runs CI, pushes the image and
+publishes the GitHub Release with the chart attached.
+
+## Before upgrading
+
+Games live only in memory (ADR 4), so an upgrade or restart ends any game
+being played. Check first:
+
+```bash
+kubectl -n cluebert exec deploy/cluebert -- \
+  /app/bin/cluebert rpc "IO.puts(Cluebert.Release.games_in_progress())"
+```
+
+`0` means nobody is playing. Finished games don't count.
+
 ## Install or upgrade a release
 
 A release's `cluebert-X.Y.Z.tgz` already has its image digest, so

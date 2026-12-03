@@ -25,8 +25,9 @@ the relevant ones before changing behavior, and link to them from PRs.
 | [0010](docs/adr/0010-no-access-control-yet.md) | No access control yet | Amended by ADR 13 |
 | [0011](docs/adr/0011-single-pod-on-the-existing-cluster.md) | Deployed with Helm to the existing cluster, as exactly one pod | Accepted, implemented |
 | [0012](docs/adr/0012-versioned-releases-from-tags.md) | Versioned releases from tags | Accepted, implemented |
-| [0013](docs/adr/0013-a-shared-password-for-the-host-pages.md) | A shared password for the host's pages | Accepted, implemented |
+| [0013](docs/adr/0013-a-shared-password-for-the-host-pages.md) | A shared password for the host's pages | Accepted, implemented; amended by ADR 15 |
 | [0014](docs/adr/0014-deleted-boards-can-be-restored.md) | Deleted boards can be restored for 90 days | Accepted, implemented |
+| [0015](docs/adr/0015-wrong-passwords-are-limited-for-everyone-at-once.md) | Wrong passwords are limited for everyone at once | Accepted, implemented |
 | [0016](docs/adr/0016-boards-can-be-exported-as-json.md) | Boards can be exported as JSON | Accepted, implemented |
 
 If a change would contradict an ADR, stop and say so instead of working around

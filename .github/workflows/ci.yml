@@ -1,7 +1,9 @@
 # Checks every pull request and every push to main:
 #
 # - test:  the same checks as `mix precommit` (warnings, unused deps,
-#          formatting, tests), against Postgres, plus `mix hex.audit`.
+#          formatting, tests), against Postgres, plus `mix hex.audit` and
+#          `mix credo`.
+# - dialyzer: type checks, with its PLTs cached between runs.
 # - chart: lints and renders the Helm chart.
 # - image: builds the release image without pushing it, so a broken
 #          Dockerfile or asset build shows up before merging.
@@ -115,8 +117,51 @@ jobs:
       - name: Check formatting
         run: mix format --check-formatted
 
+      - name: Credo
+        run: mix credo
+
       - name: Test
         run: mix test --warnings-as-errors
+
+  dialyzer:
+    name: Dialyzer
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Read Elixir and OTP versions from the Dockerfile
+        id: versions
+        run: |
+          elixir=$(sed -n 's/^ARG ELIXIR_VERSION=//p' Dockerfile)
+          otp=$(sed -n 's/^ARG OTP_VERSION=//p' Dockerfile)
+          test -n "$elixir" && test -n "$otp"
+          echo "elixir=$elixir" >> "$GITHUB_OUTPUT"
+          echo "otp=$otp" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Elixir ${{ steps.versions.outputs.elixir }}, OTP ${{ steps.versions.outputs.otp }}
+        uses: erlef/setup-beam@v1
+        with:
+          elixir-version: ${{ steps.versions.outputs.elixir }}
+          otp-version: ${{ steps.versions.outputs.otp }}
+
+      # Building the PLTs takes minutes; cached, a run takes seconds.
+      - name: Cache deps, build and PLTs
+        uses: actions/cache@v6
+        with:
+          path: |
+            deps
+            _build
+            priv/plts
+          key: dialyzer-${{ runner.os }}-${{ steps.versions.outputs.otp }}-${{ steps.versions.outputs.elixir }}-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            dialyzer-${{ runner.os }}-${{ steps.versions.outputs.otp }}-${{ steps.versions.outputs.elixir }}-
+
+      - name: Get dependencies
+        run: mix deps.get
+
+      - name: Dialyzer
+        run: mix dialyzer --format github
 
   chart:
     name: Helm chart
@@ -160,4 +205,4 @@ jobs:
           file: ./Dockerfile
           push: false
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: type=gha,mode=max,ignore-error=true
