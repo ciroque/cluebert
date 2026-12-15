@@ -207,8 +207,7 @@ defmodule CluebertWeb.ManualComponents do
       <p>
         A board is a set of categories, each with clues. It can have any number of
         categories, and they don't need the same number of clues. Each clue has a <em>prompt</em>
-        that everyone sees, a <em>response</em>
-        that only you see, and a value in points.
+        that everyone sees, a <em>response</em> that only you see, and a value in points.
       </p>
       <p>
         Boards are grouped into collections, for example one per class or subject. To get
@@ -411,8 +410,7 @@ defmodule CluebertWeb.ManualComponents do
           on the New game or host screen to open it, and press it again, or ×, to close it.
           It opens at <a href="#manual-start" class="text-blue-700 hover:underline">Start a game</a>
           on the New game screen, and at
-          <a href="#manual-play" class="text-blue-700 hover:underline">Play</a>
-          on the host screen.
+          <a href="#manual-play" class="text-blue-700 hover:underline">Play</a> on the host screen.
           It stays open while you play.
         </li>
         <li>
