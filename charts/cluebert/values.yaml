@@ -49,6 +49,9 @@ ingress:
   className: traefik
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    # Redirect plain HTTP to HTTPS with the cluster's shared middleware
+    # (traefik/redirect-https); the web entrypoint doesn't redirect itself.
+    traefik.ingress.kubernetes.io/router.middlewares: traefik-redirect-https@kubernetescrd
   tlsSecretName: cluebert-tls
 
 certificate:
